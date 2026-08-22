@@ -152,7 +152,13 @@ def main():
     fp.set_defaults(func=cmd_counterfactual)
 
     args = p.parse_args()
-    args.func(args)
+    try:
+        args.func(args)
+    except ValueError as e:
+        # e.g. featurize.build_turn()'s sentence-tag count mismatch - fail with
+        # a short message like cmd_counterfactual's --set validation already
+        # does, not a raw traceback exposing internal file paths.
+        raise SystemExit(str(e))
 
 
 if __name__ == "__main__":

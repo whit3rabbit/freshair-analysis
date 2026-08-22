@@ -1,6 +1,6 @@
 ---
 name: freshair-pipeline
-description: Run, reproduce, verify, or extend the freshair analysis pipeline and its downstream policy/interview engine (Fresh Air interview corpus, 2006-2026). Streams freshair_data/*.jsonl through stages 0-7 - dedup, technical/turn-role/mood stats, a GoEmotions model pass (04, repo .venv), the policy_engine/ interview-engine eval suite, emotion timelines, and the emotional arc report. Use when asked to run, rerun, smoke-test, rebuild the stats, reproduce any number in analysis/, run or screenshot the D3 rollercoaster visualizer in viz/, run the policy/interview engine's test suite, or regenerate emotion timelines/arc data.
+description: Run, reproduce, verify, or extend the freshair analysis pipeline and its downstream policy/interview engine (Fresh Air interview corpus, 2006-2026). Streams freshair_data/*.jsonl through stages 0-7 - dedup, technical/turn-role/mood stats, a GoEmotions model pass (04, repo .venv), the policy_engine/ interview-engine eval suite, emotion timelines, and the emotional arc report. Use when asked to run, rerun, smoke-test, rebuild the stats, reproduce any number in analysis/, run or screenshot the D3 rollercoaster visualizer in docs/, run the policy/interview engine's test suite, or regenerate emotion timelines/arc data.
 ---
 
 # freshair-pipeline
@@ -53,19 +53,22 @@ model checkpoint or hand-written interpretation files.
 | 3 | `python3 analysis/scripts/03_guest_mood.py` | `analysis/03_situational_analysis.md`, `data/mood_stats.json` | 14s |
 | 4 | `.venv/bin/python analysis/scripts/04_model_emotions.py` | `analysis/04_emotion_model.md`, `data/model_emotions.jsonl` + `emotion_model_stats.json` | ~7 min full (MPS, ~100 runs/s); 5-episode smoke ~17s |
 | 5 | `python3 policy_engine/test_engine.py` | engine eval suite (fixtures from corpus + checkpoint) | <1s |
-| 6 | `python3 analysis/scripts/05_emotion_timelines.py` | `viz/data/emotion_timelines.json` (1,070 episodes) | ~20s |
+| 6 | `python3 analysis/scripts/05_emotion_timelines.py` | `docs/data/emotion_timelines.json` (1,070 episodes) | ~20s |
 | 7 | `python3 analysis/scripts/06_emotional_arc.py` | `analysis/06_emotional_arc.md`, `data/arc_stats.json` | ~5s |
 
-## Visualizer (D3 rollercoaster)
+## Visualizer (D3 rollercoaster, now part of docs/)
 
-`viz/` is a standalone local page (vendored D3, no network needed once cloned):
-per-episode valence line with diverging wash, dominant-emotion points and ribbon,
-crosshair + tooltip, keyboard arrows, data table, searchable small-multiples picker.
+The standalone `viz/` page was removed 2026-08-22 once `docs/` carried the same
+emotion-timeline data plus two more tabs (Trends, Interviewer) - see `docs/README.md` for
+the full tab breakdown, don't duplicate it here. The rollercoaster itself (per-episode
+valence line with diverging wash, dominant-emotion points and ribbon, crosshair + tooltip,
+keyboard arrows, data table, searchable small-multiples picker) is docs/'s **Episode** tab,
+same vendored D3, no network needed once cloned.
 
 ```bash
 python3 analysis/scripts/05_emotion_timelines.py      # build the JSON (~20s)
-python3 -m http.server 8123 --directory viz &         # serve
-open "http://localhost:8123/index.html"               # or ?theme=light|dark
+python3 -m http.server 8123 --directory docs &        # serve
+open "http://localhost:8123/index.html"               # or ?theme=light|dark, #trends, #corpus
 ```
 
 **Do not run the first command in this repo right now.** `05_emotion_timelines.py` was lost in
@@ -73,15 +76,16 @@ the same reorg as scripts 00-12, was never captured in any transcript (unlike th
 reconstructed by inference on 2026-08-22 — see its module docstring and `CLAUDE.md`'s "Repo
 state" for what's verified. It needs the full `analysis/data/model_emotions.jsonl` checkpoint
 (39,305 runs); this repo currently only has the 255-run smoke sample, so running it would
-overwrite the real committed `viz/data/emotion_timelines.json` with zeroed emotions for the
+overwrite the real committed `docs/data/emotion_timelines.json` with zeroed emotions for the
 1,065 uncovered episodes. Only run it after stage 4 has produced the full checkpoint.
 
 Headless render check (Chrome for Testing from the Playwright cache; verified
-screenshots are committed at `viz/screenshot_light.png` / `viz/screenshot_dark.png`):
+screenshots are committed at `docs/screenshot_light.png` / `docs/screenshot_dark.png`,
+regenerated 2026-08-22 against the current `docs/index.html`):
 
 ```bash
 CHROME=~/"Library/Caches/ms-playwright/chromium-1228/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
-"$CHROME" --headless=new --disable-gpu --screenshot=/tmp/viz.png --window-size=1440,1000 --virtual-time-budget=25000 --hide-scrollbars "http://localhost:8123/index.html?theme=light"
+"$CHROME" --headless=new --disable-gpu --screenshot=/tmp/docs.png --window-size=1440,1000 --virtual-time-budget=25000 --hide-scrollbars "http://localhost:8123/index.html?theme=light"
 ```
 
 Data gotcha (audited 2026-08-16, corrected earlier story): the corpus has NO true
@@ -95,13 +99,15 @@ Timeline gotchas: 1,070 episodes not 1,071 (one has no GUEST-labeled runs); runs
 by NUMERIC turn index (string sort corrupts time order); episodes
 with no Gross response fall back to turn-index positions. Dominance rule: top
 NON-neutral emotion with a 0.2 floor (argmax including neutral paints 47.7% of runs
-gray; the floor leaves 25.7%). Viz bug fixed once and worth knowing: CSS custom
-properties need the `--` prefix in `getPropertyValue("--name")`, or every SVG fill
-silently resolves to black. Verify renders by pixel (a stdlib PNG parser works), not
-by eyeballing: monochrome-vs-colored is exactly what a broken palette looks like.
-Layout too: CSS grid tracks with `nowrap` labels need `minmax(0,1fr)` or the tracks
-widen past the sidebar (min-width:auto trap); verify with a pixel scan for content
-past the wrap edge, not by eye.
+gray; the floor leaves 25.7%). Two viz-era rendering bugs to keep fixed if you touch
+`docs/index.html`: CSS custom properties need the `--` prefix in
+`getPropertyValue("--name")` (confirmed still correct in `docs/index.html` at time of
+writing), or every SVG fill silently resolves to black; and CSS grid tracks with
+`nowrap` labels need `minmax(0,1fr)` (also confirmed present throughout `docs/index.html`'s
+grid rules), or the tracks widen past the sidebar (min-width:auto trap). Verify renders by
+pixel (a stdlib PNG parser or PIL works), not by eyeballing: monochrome-vs-colored is
+exactly what a broken palette looks like, and a pixel scan for content past the wrap edge
+catches the grid trap.
 
 ## Interview engine (phase 3)
 

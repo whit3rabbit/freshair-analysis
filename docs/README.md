@@ -9,7 +9,13 @@ docs/
   vendor/d3.v7.min.js            local d3 (no CDN)
   data/emotion_timelines.json    12.7 MB — 1,070 episodes, 39,305 guest runs
   data/interviewer_trends.json   small per-year aggregate (real data as of 2026-08-22)
+  screenshot_light.png           headless render check, light theme (regenerated 2026-08-22)
+  screenshot_dark.png            headless render check, dark theme (regenerated 2026-08-22)
 ```
+
+`screenshot_{light,dark}.png` are the migrated equivalent of the old `viz/`'s render-check
+screenshots — see `.claude/skills/freshair-pipeline/SKILL.md`'s "Visualizer" section for the
+headless Chrome recipe used to regenerate them.
 
 ## Regenerating the data
 

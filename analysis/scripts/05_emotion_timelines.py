@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """
-Phase 2c: per-episode emotion timelines for the D3 rollercoaster visualizer.
+Phase 2c: per-episode emotion timelines for the docs/ corpus explorer
+(D3 rollercoaster tab; formerly the standalone viz/ visualizer, removed
+2026-08-22 once docs/ carried the same data - see CLAUDE.md's "Repo state").
 
 Reduces every guest run to a compact point (position, dominant emotion,
-folded display category, valence, a 12-label score shortlist) so viz/ can
+folded display category, valence, a 12-label score shortlist) so docs/ can
 render 1,070 episodes without shipping the full 28-dim vectors.
 
-Output: viz/data/emotion_timelines.json
+Output: docs/data/emotion_timelines.json
 Usage: python3 analysis/scripts/05_emotion_timelines.py
 
 Reconstructed 2026-08-22 (this script was lost with 00-12, see CLAUDE.md) by
@@ -20,7 +22,7 @@ not a bug in the formula below.
 NEEDS THE FULL CHECKPOINT TO ACTUALLY REGENERATE THE FILE: analysis/data/model_emotions.jsonl
 here is only the 255-run smoke sample, not the full 39,305-run corpus (see
 CLAUDE.md's "Repo state"). Running this script today would overwrite the real
-committed viz/data/emotion_timelines.json with all-zero emotions for the
+committed docs/data/emotion_timelines.json with all-zero emotions for the
 1,065 episodes the smoke sample doesn't cover - don't run it until stage 4
 (04_model_emotions.py) has been run in full.
 """
@@ -34,7 +36,7 @@ ROOT = HERE.parents[1]
 _CLEAN = ROOT / "freshair_data" / "dialogue_clean.jsonl"
 SRC = _CLEAN if _CLEAN.exists() else ROOT / "freshair_data" / "dialogue.jsonl"
 MODEL_EMOTIONS = ROOT / "analysis" / "data" / "model_emotions.jsonl"
-OUT = ROOT / "viz" / "data" / "emotion_timelines.json"
+OUT = ROOT / "docs" / "data" / "emotion_timelines.json"
 
 _spec = importlib.util.spec_from_file_location("guest_mood", HERE / "03_guest_mood.py")
 mood = importlib.util.module_from_spec(_spec)
@@ -61,16 +63,16 @@ NEGATIVE_LABELS = ("anger", "fear", "sadness", "disgust", "grief", "disappointme
                     "remorse", "embarrassment", "annoyance", "nervousness",
                     "disapproval")
 
-# Fixed 12-label subset shown in the viz tooltip ("s"), in fixed display order -
+# Fixed 12-label subset shown in the docs/ tooltip ("s"), in fixed display order -
 # NOT the corpus top-12, a hand-picked representative sample (~2-3 per folded
-# category). Order/membership confirmed against the committed viz/data/emotion_timelines.json.
+# category). Order/membership confirmed against the committed docs/data/emotion_timelines.json.
 SHORTLIST = ["neutral", "joy", "amusement", "gratitude", "love", "pride",
              "sadness", "fear", "anger", "disgust", "embarrassment", "remorse"]
 
 # Single-owner dominant-label -> folded display category. Distinct from
 # 08_build_training_dataset.py's FOLD_MAP (which allows a label like "admiration"
 # to score into multiple categories and picks by argmax-of-group) - this map
-# gives every label exactly one category so the viz never has to break a tie.
+# gives every label exactly one category so docs/ never has to break a tie.
 # Derived empirically from the (d, cat) pairs in the committed ground-truth file
 # (every one of the 26 non-neutral labels that ever appeared as "d" in 39,305
 # runs mapped to exactly one "cat", zero conflicts); "grief" never appeared as

@@ -393,8 +393,13 @@ def load_state(path):
 
 
 def save_state(path, state):
-    with open(path, "w") as f:
+    # Write to a temp file then rename, so a mid-write interruption (e.g. the
+    # user Ctrl-C'ing a `coach` call, which does model inference before this
+    # runs) can never leave state.json truncated/corrupt for the next load.
+    tmp = f"{path}.tmp"
+    with open(tmp, "w") as f:
         json.dump(state, f, indent=1)
+    os.replace(tmp, path)
 
 
 # ── Per-turn feature building --------------------------------------------

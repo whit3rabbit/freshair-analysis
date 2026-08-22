@@ -192,6 +192,12 @@ If the server isn't running or registered, just keep using the Bash-CLI workflow
 above - nothing else about this skill changes either way, since both entry points call the
 same `scripts/featurize.py` functions.
 
+**One server, one session at a time.** Both entry points default `state_path` to the same
+fixed `state.json` next to `model/`. That's fine for a single coaching session, but if you
+keep the MCP server running and use it for two overlapping interviews (e.g. two Claude Code
+sessions on the same machine), they'll read/write the same rolling-trajectory file with no
+locking - pass a distinct `state_path` per concurrent session to each tool call.
+
 ## If the model needs retraining or re-exporting
 
 The full pipeline (data → training notebook → export) lives outside this skill - see

@@ -1,0 +1,231 @@
+{
+  "arc": {
+    "episodes": 1070,
+    "median_first_decile_valence": 0.026,
+    "median_final_decile_valence": 0.051,
+    "episodes_ending_above_start_pct": 74.5,
+    "median_swing": 0.19,
+    "swing_p90": 0.236,
+    "median_min_position": 0.546,
+    "median_max_position": 0.8
+  },
+  "dwell": {
+    "engaged": {
+      "streaks": 8949,
+      "median_runs": 1,
+      "p90_runs": 3,
+      "median_span_multirun": 0.03,
+      "share_single_run_pct": 57.3
+    },
+    "warmth": {
+      "streaks": 4667,
+      "median_runs": 1,
+      "p90_runs": 2,
+      "median_span_multirun": 0.024,
+      "share_single_run_pct": 79.5
+    },
+    "joy": {
+      "streaks": 2032,
+      "median_runs": 1.0,
+      "p90_runs": 1,
+      "median_span_multirun": 0.021,
+      "share_single_run_pct": 91.3
+    },
+    "sadness": {
+      "streaks": 1878,
+      "median_runs": 1.0,
+      "p90_runs": 2,
+      "median_span_multirun": 0.02,
+      "share_single_run_pct": 89.0
+    },
+    "anger": {
+      "streaks": 2055,
+      "median_runs": 1,
+      "p90_runs": 2,
+      "median_span_multirun": 0.021,
+      "share_single_run_pct": 89.8
+    },
+    "fear": {
+      "streaks": 565,
+      "median_runs": 1,
+      "p90_runs": 1,
+      "median_span_multirun": 0.024,
+      "share_single_run_pct": 94.0
+    },
+    "neutral": {
+      "streaks": 6967,
+      "median_runs": 1,
+      "p90_runs": 2,
+      "median_span_multirun": 0.029,
+      "share_single_run_pct": 71.6
+    }
+  },
+  "transitions": {
+    "total": 38235,
+    "to_neutral_pct": 25.7,
+    "neg_to_pos_direct_pct_of_neg": 20.0,
+    "top_pairs": [
+      {
+        "from": "engaged",
+        "to": "engaged",
+        "count": 7082,
+        "pct": 18.5
+      },
+      {
+        "from": "neutral",
+        "to": "engaged",
+        "count": 4062,
+        "pct": 10.6
+      },
+      {
+        "from": "engaged",
+        "to": "neutral",
+        "count": 3955,
+        "pct": 10.3
+      },
+      {
+        "from": "neutral",
+        "to": "neutral",
+        "count": 3147,
+        "pct": 8.2
+      },
+      {
+        "from": "engaged",
+        "to": "warmth",
+        "count": 2118,
+        "pct": 5.5
+      },
+      {
+        "from": "warmth",
+        "to": "engaged",
+        "count": 1954,
+        "pct": 5.1
+      },
+      {
+        "from": "warmth",
+        "to": "warmth",
+        "count": 1237,
+        "pct": 3.2
+      },
+      {
+        "from": "neutral",
+        "to": "warmth",
+        "count": 1136,
+        "pct": 3.0
+      },
+      {
+        "from": "warmth",
+        "to": "neutral",
+        "count": 1095,
+        "pct": 2.9
+      },
+      {
+        "from": "engaged",
+        "to": "joy",
+        "count": 879,
+        "pct": 2.3
+      },
+      {
+        "from": "engaged",
+        "to": "anger",
+        "count": 863,
+        "pct": 2.3
+      },
+      {
+        "from": "anger",
+        "to": "engaged",
+        "count": 839,
+        "pct": 2.2
+      }
+    ],
+    "from_sadness": [
+      {
+        "to": "engaged",
+        "count": 787,
+        "pct": 37.6
+      },
+      {
+        "to": "neutral",
+        "count": 427,
+        "pct": 20.4
+      },
+      {
+        "to": "warmth",
+        "count": 325,
+        "pct": 15.5
+      },
+      {
+        "to": "sadness",
+        "count": 239,
+        "pct": 11.4
+      },
+      {
+        "to": "anger",
+        "count": 138,
+        "pct": 6.6
+      },
+      {
+        "to": "joy",
+        "count": 125,
+        "pct": 6.0
+      },
+      {
+        "to": "fear",
+        "count": 53,
+        "pct": 2.5
+      }
+    ]
+  },
+  "recovery": {
+    "negative_runs": 5022,
+    "median_runs_to_positive": 4,
+    "p90_runs_to_positive": 13,
+    "never_recovers_pct": 3.4,
+    "passes_through_neutral_pct": 52.9
+  },
+  "heavy": {
+    "heavy_runs": 4079,
+    "decile_share_pct": [
+      9.3,
+      10.1,
+      10.5,
+      10.5,
+      9.8,
+      10.0,
+      10.5,
+      10.1,
+      10.4,
+      8.7
+    ],
+    "median_stretch_runs": 1,
+    "p90_stretch_runs": 2,
+    "share_in_stretches_ge3_pct": 10.6,
+    "median_stretch_span": 0.0
+  },
+  "close": {
+    "episodes_with_any_warm": 1052,
+    "median_last_warm_position": 0.982,
+    "p10_last_warm_position": 0.914,
+    "final_run_category_pct": {
+      "warmth": 69.5,
+      "neutral": 10.5,
+      "engaged": 9.5,
+      "joy": 6.7,
+      "sadness": 2.1,
+      "anger": 1.2,
+      "fear": 0.4
+    },
+    "warm_share_by_decile_pct": [
+      25.6,
+      17.3,
+      16.7,
+      15.9,
+      17.7,
+      16.0,
+      17.0,
+      19.0,
+      19.1,
+      42.8
+    ]
+  }
+}
