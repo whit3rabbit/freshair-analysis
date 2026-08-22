@@ -21,9 +21,12 @@ All paths are relative to the repo root (`freshair/`).
 python3 -m venv .venv && .venv/bin/pip install --quiet torch transformers
 ```
 
-- The corpus under `freshair_data/` is pre-provisioned (22-35 MB per file). It is not
-  re-downloadable from this repo; `article_urls.json` is only a URL index. Never read
-  these files whole; every script streams line-by-line, keep it that way.
+- The corpus under `freshair_data/` (22-35 MB per file, plus two ~130-150 MB derived training
+  files) is not in this git repo — too large for GitHub's 100MB limit and NPR-sourced, not
+  0BSD-covered like the code. Download it from
+  [huggingface.co/datasets/cowWhySo/freshair-corpus](https://huggingface.co/datasets/cowWhySo/freshair-corpus)
+  into `freshair_data/` before running anything; `article_urls.json` is only a URL index. Never
+  read these files whole; every script streams line-by-line, keep it that way.
 
 ## Run (agent path): the smoke driver
 
@@ -196,5 +199,5 @@ stage ran and every assertion held.
 | `torch.AcceleratorError: gather: index 514 is out of bounds` | A pipeline call passed >512 tokens; transformers 5 does not auto-truncate. Every `clf(...)` call needs `truncation=True, max_length=512` (already in `04_model_emotions.py`; re-add if you add a new pipeline call). |
 | Stage 4 exits 1 but no traceback visible | You redirected stderr (`2>/dev/null`). Rerun without it; the checkpoint makes resume free. |
 | `ugrep: bad option ...` mid-pipe | Drop `grep` from the pipeline; use `python3 -c` assertions. |
-| Stage 0 assertion on corpus line counts | `freshair_data/` is missing or changed. The corpus is pre-provisioned; there is no fetch step. |
+| Stage 0 assertion on corpus line counts | `freshair_data/` is missing or changed. Download it from [huggingface.co/datasets/cowWhySo/freshair-corpus](https://huggingface.co/datasets/cowWhySo/freshair-corpus); there is no in-repo fetch step. |
 | `Analysis/util` import errors or MPS complaints | Rebuild the venv with the install line above; on non-Apple-Silicon it falls back to CPU automatically (slower, ~4-5x). |

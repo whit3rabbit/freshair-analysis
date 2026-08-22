@@ -5,9 +5,13 @@ and `analysis/data/README.md` for the authoritative per-file dataset schema.
 
 ## Repo state
 
-- **Is a git repository** (as of 2026-08-21), but with zero commits and everything untracked —
-  there's no history to fall back on yet, so treat destructive operations with the same caution
-  as if there were no VCS at all. Prefer copying/renaming over overwriting when unsure.
+- **First commit pushed 2026-08-22** to `github.com/whit3rabbit/freshair-analysis` (`main`, tracked
+  by `origin`). `freshair_data/` and three large `analysis/data/*.jsonl` files (dialogue_acts,
+  verified, features — each over GitHub's 100MB limit, and NPR-sourced rather than 0BSD like the
+  code) are gitignored and hosted instead on
+  [huggingface.co/datasets/cowWhySo/freshair-corpus](https://huggingface.co/datasets/cowWhySo/freshair-corpus).
+  A fresh clone needs that dataset downloaded into `freshair_data/` (and the three files copied
+  into `analysis/data/`) before any pipeline stage will run.
 - **`analysis/scripts/00_*.py`–`12_*.py` were accidentally deleted** during a repo reorg (the old
   `viz/` visualizer was replaced by `docs/`, see below), with no git history and no backup —
   `st`'s search index doesn't retain content for deleted files, only live-file matches. **They
