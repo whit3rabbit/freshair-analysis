@@ -1,6 +1,6 @@
 ---
 name: freshair-pipeline
-description: Run, reproduce, verify, or extend the freshair analysis pipeline and its downstream policy/interview engine (Fresh Air interview corpus, 2006-2026). Streams freshair_data/*.jsonl through stages 0-7 - dedup, technical/turn-role/mood stats, a GoEmotions model pass (04, repo .venv), the policy_engine/ interview-engine eval suite, emotion timelines, and the emotional arc report. Use when asked to run, rerun, smoke-test, rebuild the stats, reproduce any number in analysis/, run or screenshot the D3 rollercoaster visualizer in docs/, run the policy/interview engine's test suite, or regenerate emotion timelines/arc data.
+description: Run, reproduce, verify, or extend the freshair analysis pipeline and its downstream policy/interview engine (Fresh Air interview corpus, 2017-2026). Streams freshair_data/*.jsonl through stages 0-7 - dedup, technical/turn-role/mood stats, a GoEmotions model pass (04, repo .venv), the policy_engine/ interview-engine eval suite, emotion timelines, and the emotional arc report. Use when asked to run, rerun, smoke-test, rebuild the stats, reproduce any number in analysis/, run or screenshot the D3 rollercoaster visualizer in docs/, run the policy/interview engine's test suite, or regenerate emotion timelines/arc data.
 ---
 
 # freshair-pipeline

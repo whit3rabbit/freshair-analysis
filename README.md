@@ -1,6 +1,6 @@
 # Fresh Air corpus analysis + interviewer-policy model
 
-Analysis of NPR's *Fresh Air* (Terry Gross), 2006-2026. It culminates in a training dataset and
+Analysis of NPR's *Fresh Air* (Terry Gross), 2017-2026. It culminates in a training dataset and
 a small neural net that predicts Terry's interview behavior (role, empathy, hedge, pivot,
 response length, outcome forecast) from the guest's current state. Not an app: the product is
 measured data and a Claude Code skill, `freshair-coach`, built on the trained model.
@@ -58,7 +58,9 @@ That covers pipeline stages 0-4 and the deployed coach model. For the full pipel
 ## Dataset locations
 
 - **Raw**: `freshair_data/dialogue_clean.jsonl`, 1,071 episodes with parsed turns (118,048
-  turns: 54,181 GUEST, 43,072 GROSS, 17,704 CUE, 3,085 HOST, 6 PREFACE).
+  turns: 54,181 GUEST, 43,072 GROSS, 17,704 CUE, 3,085 HOST, 6 PREFACE), spanning 2017-2026.
+  The scrape also holds 74 older episode records (2006-2015), but none of them parsed into
+  turns, so nothing analyzed anywhere in this repo comes from before 2017.
 - **Final training dataset**: `analysis/data/freshair_training_dialogue_acts.jsonl` (~146 MB),
   37,271 samples (one per guest-run exchange), 1,066 episodes. This is what both Colab
   notebooks read.
