@@ -1,0 +1,17 @@
+# Pinned to what's installed and verified working in this repo's .venv
+# (Python 3.14.7). Only torch/transformers (used lazily inside
+# analysis/scripts/04_model_emotions.py and the freshair-coach skill's
+# featurize.py, for the local SamLowe/roberta-base-go_emotions GoEmotions
+# pass) and pandas/numpy (used by 11_data_quality_check.py,
+# 12_prepare_training_features.py, and featurize.py) are actually imported;
+# huggingface_hub is transformers' own model-download/cache dependency.
+numpy==2.5.2
+pandas==3.0.5
+torch==2.13.0
+transformers==5.15.0
+huggingface_hub==1.27.0
+
+# Optional — only needed for the freshair-coach skill's optional MCP server
+# entry point (.claude/skills/freshair-coach/scripts/mcp_server.py). Not
+# required for scripts/predict.py or the main analysis/ pipeline.
+# mcp==2.0.0

@@ -1,0 +1,31 @@
+{
+  "skill_name": "freshair-coach",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I'm prepping to interview a memoirist tomorrow. In the pre-interview she just told me: \"My mother died when I was seven and I didn't really process it until I was in my thirties. It's still with me, honestly.\" What should I ask or say next, and how should I approach this moment?",
+      "expected_output": "Uses the freshair-coach skill to get a coach card grounded in the trained model, then drafts a follow-up question/response that reflects the card (e.g. leaning into empathy if it fired, respecting the length band), and explains the reasoning to the user in plain language rather than just dumping raw JSON.",
+      "files": [],
+      "assertions": [
+        "Ran predict.py's coach subcommand (directly or via split first) and got a real coach card back, not a fabricated one",
+        "The coach card / tool trace shows role, flags, length_band, and forecast fields, matching the documented contract in SKILL.md",
+        "The final answer to the user addresses empathy/tone explicitly, appropriate for a grief disclosure",
+        "The final answer is prose guidance the user can act on, not the raw coach-card JSON pasted at them",
+        "The final answer includes a concrete next question or specific phrasing suggestion, not just generic interviewing advice"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "My guest just said: \"I don't really want to get into that, it's kind of personal.\" How should I handle this moment in the interview?",
+      "expected_output": "Uses the freshair-coach skill to featurize this guarded/evasive turn and get a coach card, then gives the user concrete guidance (e.g. whether to pivot, whether empathy or a topic change is favored) grounded in the card rather than generic interviewing advice alone.",
+      "files": [],
+      "assertions": [
+        "Ran predict.py's coach subcommand (directly or via split first) and got a real coach card back, not a fabricated one",
+        "The coach card / tool trace shows role, flags, length_band, and forecast fields, matching the documented contract in SKILL.md",
+        "The final answer explicitly addresses whether/how to pivot away vs respect the guest's stated boundary",
+        "The final answer is prose guidance the user can act on, not the raw coach-card JSON pasted at them",
+        "The final answer includes a concrete next question or specific phrasing suggestion, not just generic interviewing advice"
+      ]
+    }
+  ]
+}

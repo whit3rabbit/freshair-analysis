@@ -1,0 +1,1116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fresh Air — emotion corpus explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="./vendor/d3.v7.min.js"></script>
+<style>
+  /* Categorical slots follow the dataviz reference palette used by the
+     original viz; slot 1 (blue) and slot 8 (red) stay reserved for the
+     valence poles. Dark mode is a set of selected values, not a flip. */
+  :root {
+    color-scheme: light;
+    --page: #f7f7f5; --surface-1: #ffffff; --surface-2: #f1f1ed;
+    --text-primary: #14140f; --text-secondary: #55544f; --muted: #8a8880;
+    --grid: #e6e5df; --baseline: #bfbeb4; --border: rgba(20,20,15,0.11);
+    --accent: #3d4550;
+    --shadow: 0 1px 2px rgba(20,20,15,.05), 0 12px 28px -18px rgba(20,20,15,.22);
+    --val-pos: #2a78d6; --val-neg: #e34948;
+    --cat-engaged: #eb6834; --cat-warmth: #1baf7a; --cat-joy: #eda100;
+    --cat-sadness: #e87ba4; --cat-anger: #008300; --cat-fear: #4a3aa7;
+    --cat-neutral: #dcdbd4;
+  }
+  :root[data-theme="dark"], :root:where(:not([data-theme="light"])) {}
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --page: #0c0c0c; --surface-1: #171716; --surface-2: #201f1e;
+      --text-primary: #f7f7f4; --text-secondary: #b9b8b0; --muted: #85847d;
+      --grid: #2b2b28; --baseline: #3d3d39; --border: rgba(255,255,255,0.11);
+      --accent: #b4bcc9;
+      --shadow: none;
+      --val-pos: #3987e5; --val-neg: #e66767;
+      --cat-engaged: #d95926; --cat-warmth: #199e70; --cat-joy: #c98500;
+      --cat-sadness: #d55181; --cat-anger: #12a012; --cat-fear: #9085e9;
+      --cat-neutral: #32322e;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0c0c0c; --surface-1: #171716; --surface-2: #201f1e;
+    --text-primary: #f7f7f4; --text-secondary: #b9b8b0; --muted: #85847d;
+    --grid: #2b2b28; --baseline: #3d3d39; --border: rgba(255,255,255,0.11);
+    --accent: #b4bcc9;
+    --shadow: none;
+    --val-pos: #3987e5; --val-neg: #e66767;
+    --cat-engaged: #d95926; --cat-warmth: #199e70; --cat-joy: #c98500;
+    --cat-sadness: #d55181; --cat-anger: #12a012; --cat-fear: #9085e9;
+    --cat-neutral: #32322e;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--page); color: var(--text-primary);
+    font-family: "Libre Franklin", system-ui, -apple-system, sans-serif;
+    font-size: 14px; line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  .mono, .num { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  .wrap { max-width: 1340px; margin: 0 auto; padding: 0 28px 72px; }
+
+  /* ---------------------------------------------------------- masthead */
+  .masthead { padding: 30px 0 0; }
+  .masthead .kicker {
+    font-family: "IBM Plex Mono", monospace; font-size: 11px; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .masthead h1 {
+    margin: 6px 0 0; font-size: 30px; line-height: 1.1; font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .masthead .dek {
+    margin: 8px 0 0; max-width: 74ch; color: var(--text-secondary); font-size: 13.5px;
+    text-wrap: pretty;
+  }
+  .masthead .dek b { font-weight: 600; }
+  .masthead .dek .pos { color: var(--val-pos); }
+  .masthead .dek .neg { color: var(--val-neg); }
+  .top-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+
+  .statbar {
+    display: grid; grid-auto-flow: column; grid-auto-columns: max-content;
+    gap: 26px; margin: 20px 0 0; padding: 14px 0 0; border-top: 1px solid var(--grid);
+  }
+  .statbar .stat .v { font-family: "IBM Plex Mono", monospace; font-size: 19px; font-variant-numeric: tabular-nums; }
+  .statbar .stat .k { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-top: 1px; }
+
+  /* -------------------------------------------------------------- tabs */
+  .tabs { display: flex; gap: 2px; margin: 22px 0 18px; border-bottom: 1px solid var(--grid); }
+  .tab {
+    appearance: none; background: none; border: 0; cursor: pointer; font: inherit;
+    color: var(--text-secondary); padding: 9px 14px; border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+  .tab:hover { color: var(--text-primary); }
+  .tab[aria-selected="true"] { color: var(--text-primary); font-weight: 600; border-bottom-color: var(--accent); }
+  .panel[hidden] { display: none; }
+
+  /* ------------------------------------------------------------ shared */
+  .card {
+    background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 10px; box-shadow: var(--shadow); padding: 16px 18px;
+  }
+  .card > h3, .card > .card-head h3 {
+    margin: 0; font-size: 14px; font-weight: 600; letter-spacing: -0.005em;
+  }
+  .card .note { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+  .card-head { margin-bottom: 6px; }
+  button, select, input[type="search"] {
+    font: inherit; color: var(--text-primary); background: var(--surface-1);
+    border: 1px solid var(--border); border-radius: 7px; padding: 6px 9px;
+  }
+  button { cursor: pointer; }
+  button:hover, select:hover { border-color: var(--baseline); }
+  .ghost { background: transparent; }
+  svg text { font-family: "IBM Plex Mono", monospace; fill: var(--muted); font-size: 10.5px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 5px 14px; align-items: center; }
+  .legend .chip { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 12px; }
+  .legend .chip i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; flex: none; }
+  .legend .sep { width: 1px; height: 13px; background: var(--grid); }
+
+  /* ----------------------------------------------------- episode panel */
+  .ep-layout { display: grid; grid-template-columns: 296px minmax(0, 1fr); gap: 18px; align-items: start; }
+  @media (max-width: 980px) { .ep-layout { grid-template-columns: 1fr; } }
+
+  .picker { padding: 14px; position: sticky; top: 14px; }
+  .picker .filters { display: grid; gap: 8px; }
+  .picker .filters .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .picker input[type="search"], .picker select { width: 100%; min-width: 0; }
+  .picker .toggle { display: flex; align-items: center; gap: 7px; color: var(--text-secondary); font-size: 12.5px; }
+  .picker .count {
+    margin: 12px 0 8px; font-family: "IBM Plex Mono", monospace; font-size: 11px;
+    letter-spacing: .05em; text-transform: uppercase; color: var(--muted);
+  }
+  .eplist { max-height: min(70vh, 700px); overflow-y: auto; margin: 0 -6px; padding: 0 6px; }
+  .eprow {
+    display: grid; grid-template-columns: minmax(0,1fr) 74px; gap: 8px; align-items: center;
+    width: 100%; text-align: left; border: 0; background: none; border-radius: 7px;
+    padding: 7px 8px; cursor: pointer; color: inherit;
+  }
+  .eprow:hover { background: var(--surface-2); }
+  .eprow[aria-current="true"] { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--baseline); }
+  .eprow .g { font-size: 12.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .eprow .d { font-family: "IBM Plex Mono", monospace; font-size: 10.5px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+  .eprow .d .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; flex: none; }
+  .eprow svg { display: block; }
+  .empty { color: var(--muted); font-size: 12.5px; padding: 14px 8px; }
+
+  .ep-head { display: flex; justify-content: space-between; gap: 18px; align-items: flex-start; }
+  .ep-head h2 { margin: 0; font-size: 21px; font-weight: 600; letter-spacing: -0.015em; }
+  .ep-head .title { margin: 3px 0 0; color: var(--text-secondary); font-size: 13px; max-width: 70ch; text-wrap: pretty; }
+  .ep-head .title a { color: var(--text-secondary); text-decoration-color: var(--baseline); }
+  .ep-head .title a:hover { color: var(--text-primary); }
+  .ep-nav { display: flex; gap: 6px; flex: none; }
+  .facts { display: flex; flex-wrap: wrap; gap: 18px; margin: 12px 0 0; padding: 11px 0 0; border-top: 1px solid var(--grid); }
+  .facts .f .v { font-family: "IBM Plex Mono", monospace; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .facts .f .k { font-size: 10.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+  .chart { position: relative; margin-top: 12px; outline: none; }
+  .chart:focus-visible { box-shadow: 0 0 0 2px var(--baseline); border-radius: 8px; }
+  .tooltip {
+    position: absolute; pointer-events: none; min-width: 196px; z-index: 5; display: none;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 9px;
+    padding: 9px 11px; box-shadow: 0 6px 22px rgba(0,0,0,.16); font-size: 12.5px;
+  }
+  .tooltip .t-val { font-family: "IBM Plex Mono", monospace; font-size: 17px; color: var(--text-primary); }
+  .tooltip .t-lab { color: var(--text-primary); font-weight: 500; }
+  .tooltip .t-row { display: flex; align-items: center; gap: 7px; color: var(--text-secondary); }
+  .tooltip .t-row i { width: 10px; height: 3px; border-radius: 2px; display: inline-block; flex: none; }
+  .tooltip .t-sep { height: 1px; background: var(--grid); margin: 6px 0; }
+  details.tableview { margin-top: 14px; border-top: 1px solid var(--grid); padding-top: 10px; }
+  details.tableview summary { cursor: pointer; color: var(--text-secondary); font-size: 12.5px; }
+  table.data { border-collapse: collapse; margin-top: 10px; width: 100%; font-size: 12px;
+    font-family: "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums; }
+  table.data th, table.data td { text-align: right; padding: 4px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+  table.data th { color: var(--muted); font-weight: 500; }
+  table.data th:first-child, table.data td:first-child { text-align: left; }
+
+  /* ------------------------------------------------------- trend panel */
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 18px; }
+  @media (max-width: 1040px) { .grid2 { grid-template-columns: 1fr; } }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 18px; }
+  @media (max-width: 1040px) { .grid3 { grid-template-columns: 1fr; } }
+  .wide { grid-column: 1 / -1; }
+  .chart-wrap { margin-top: 10px; position: relative; }
+  .lb { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 8px; }
+  .lb td { padding: 5px 6px; border-bottom: 1px solid var(--grid); }
+  .lb tr:last-child td { border-bottom: 0; }
+  .lb .r { font-family: "IBM Plex Mono", monospace; color: var(--muted); width: 22px; }
+  .lb .n { max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lb .n button { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer;
+    text-decoration: underline; text-decoration-color: transparent; }
+  .lb .n button:hover { text-decoration-color: var(--baseline); }
+  .lb .v { font-family: "IBM Plex Mono", monospace; text-align: right; white-space: nowrap; }
+  .lb .y { font-family: "IBM Plex Mono", monospace; color: var(--muted); text-align: right; font-size: 11px; }
+  .banner {
+    display: flex; gap: 10px; align-items: baseline; margin: 0 0 18px;
+    border: 1px dashed var(--baseline); border-radius: 10px; padding: 11px 14px;
+    color: var(--text-secondary); font-size: 12.5px; background: var(--surface-2);
+  }
+  .banner b { color: var(--text-primary); font-weight: 600; }
+  .banner code { font-family: "IBM Plex Mono", monospace; font-size: 11.5px; }
+  .loading { color: var(--text-secondary); padding: 40px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="masthead">
+    <div class="top-row">
+      <div>
+        <div class="kicker">NPR Fresh Air · corpus analysis</div>
+        <h1>The emotional rollercoaster</h1>
+        <p class="dek" id="dek">Loading corpus…</p>
+      </div>
+      <button id="theme" class="ghost" title="Toggle light / dark">◐ Theme</button>
+    </div>
+    <div class="statbar" id="statbar"></div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-episode" aria-selected="true" aria-controls="panel-episode">Episode</button>
+    <button class="tab" role="tab" id="tab-trends" aria-selected="false" aria-controls="panel-trends">Trends</button>
+    <button class="tab" role="tab" id="tab-corpus" aria-selected="false" aria-controls="panel-corpus">Interviewer</button>
+  </div>
+
+  <!-- ============================================================ EPISODE -->
+  <section class="panel" id="panel-episode" role="tabpanel" aria-labelledby="tab-episode">
+    <div class="ep-layout">
+      <aside class="picker card">
+        <div class="filters">
+          <input type="search" id="q" placeholder="Search guest or title…" aria-label="Search guest or title">
+          <div class="row">
+            <select id="f-year" aria-label="Filter by year"></select>
+            <select id="f-cat" aria-label="Filter by dominant emotion"></select>
+          </div>
+          <select id="sort" aria-label="Sort episodes">
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="swing">Biggest swing</option>
+            <option value="runs">Most guest runs</option>
+            <option value="valence-hi">Most positive</option>
+            <option value="valence-lo">Most negative</option>
+            <option value="heavy">Most heavy-topic runs</option>
+          </select>
+          <label class="toggle"><input type="checkbox" id="f-heavy"> Only episodes with heavy topics</label>
+        </div>
+        <div class="count" id="count"></div>
+        <div class="eplist" id="eplist"></div>
+      </aside>
+
+      <main style="display:grid; gap:18px; min-width:0">
+        <div class="card">
+          <div class="ep-head">
+            <div>
+              <h2 id="ep-guest"></h2>
+              <p class="title" id="ep-title"></p>
+            </div>
+            <div class="ep-nav">
+              <button id="prev" title="Previous episode">‹</button>
+              <button id="next" title="Next episode">›</button>
+            </div>
+          </div>
+          <div class="facts" id="ep-facts"></div>
+          <div class="legend" id="legend" style="margin-top:14px"></div>
+          <div class="chart" id="chart" tabindex="0"
+               aria-label="Emotional valence over interview time. Arrow keys move the crosshair.">
+            <svg id="main"></svg>
+            <svg id="ribbon"></svg>
+            <div class="tooltip" id="tooltip"></div>
+          </div>
+          <details class="tableview" id="tableview"></details>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- ============================================================= TRENDS -->
+  <section class="panel" id="panel-trends" role="tabpanel" aria-labelledby="tab-trends" hidden>
+    <div class="grid2">
+      <div class="card wide">
+        <div class="card-head">
+          <h3>Emotion mix by year</h3>
+          <p class="note">Share of all guest runs by dominant folded category. Bar width ∝ runs that year.</p>
+        </div>
+        <div class="legend" id="mix-legend"></div>
+        <div class="chart-wrap" id="c-mix"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h3>Average emotional arc</h3>
+          <p class="note">Valence by decile of interview time, pooled across all episodes: median line, interquartile band.</p>
+        </div>
+        <div class="chart-wrap" id="c-arc"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h3>Swing size over time</h3>
+          <p class="note">Per-episode valence range (max − min). One dot per episode; line = yearly median.</p>
+        </div>
+        <div class="chart-wrap" id="c-swing"></div>
+      </div>
+      <div class="card wide">
+        <div class="card-head">
+          <h3>Where heavy topics land</h3>
+          <p class="note">Heavy-lexicon runs (grief / trauma / anger / regret) by position in the interview, against the share of all runs in the same bin.</p>
+        </div>
+        <div class="chart-wrap" id="c-heavy"></div>
+      </div>
+    </div>
+
+    <div class="grid3" style="margin-top:18px">
+      <div class="card">
+        <div class="card-head"><h3>Biggest swings</h3><p class="note">Valence range within one episode</p></div>
+        <table class="lb" id="lb-swing"></table>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Most emotional</h3><p class="note">Share of runs above the neutral floor (min. 15 runs)</p></div>
+        <table class="lb" id="lb-emotional"></table>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Heaviest</h3><p class="note">Share of runs hitting the heavy lexicon (min. 15 runs)</p></div>
+        <table class="lb" id="lb-heavy"></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= INTERVIEWER -->
+  <section class="panel" id="panel-corpus" role="tabpanel" aria-labelledby="tab-corpus" hidden>
+    <div id="iv-banner"></div>
+    <div class="grid2" id="iv-grid">
+      <div class="card wide">
+        <div class="card-head">
+          <h3>Terry's response role by year</h3>
+          <p class="note">Share of interviewer responses per role, from the dialogue-act dataset.</p>
+        </div>
+        <div class="legend" id="iv-role-legend"></div>
+        <div class="chart-wrap" id="c-iv-role"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h3>Response markers by year</h3>
+          <p class="note">Rate of empathy / hedge / pivot / question in Terry's responses. Note the empathy scale — base rate is 1.4%.</p>
+        </div>
+        <div class="legend" id="iv-flag-legend"></div>
+        <div class="chart-wrap" id="c-iv-flags"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h3>Dialogue-act mix by year</h3>
+          <p class="note">Sentence-level acts across interviewer responses.</p>
+        </div>
+        <div class="legend" id="iv-da-legend"></div>
+        <div class="chart-wrap" id="c-iv-da"></div>
+      </div>
+      <div class="card wide">
+        <div class="card-head">
+          <h3>Response length and insight density</h3>
+          <p class="note">Median interviewer word count per response, and the share of sentences tagged as insight.</p>
+        </div>
+        <div class="chart-wrap" id="c-iv-len"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+"use strict";
+/* ------------------------------------------------------------------ model */
+/* 28 GoEmotions labels folded to 6 display categories + neutral. Slot order
+   is prevalence over all 39,305 runs: engaged 23.3%, warmth 14.3%, joy 5.3%,
+   sadness 4.5%, anger 3.6%, fear 1.4%. Mirrors FOLD in 05_emotion_timelines.py. */
+const FOLD = {
+  joy:     ["joy", "amusement", "pride", "excitement", "optimism", "relief"],
+  warmth:  ["gratitude", "love", "admiration", "caring", "desire"],
+  sadness: ["sadness", "grief", "disappointment", "remorse", "embarrassment"],
+  fear:    ["fear", "nervousness"],
+  anger:   ["anger", "disgust", "annoyance", "disapproval"],
+  engaged: ["approval", "realization", "confusion", "curiosity", "surprise"],
+};
+const TO_CAT = {};
+for (const [cat, labels] of Object.entries(FOLD)) for (const e of labels) TO_CAT[e] = cat;
+const CATS = [
+  { key: "engaged", label: "Engaged" }, { key: "warmth", label: "Warmth" },
+  { key: "joy", label: "Joy" },         { key: "sadness", label: "Sadness" },
+  { key: "anger", label: "Anger" },     { key: "fear", label: "Fear" },
+  { key: "neutral", label: "Neutral" },
+];
+const CAT_LABEL = Object.fromEntries(CATS.map(c => [c.key, c.label]));
+const catOf = (r) => r.cat || (r.d === "neutral" ? "neutral" : (TO_CAT[r.d] || "engaged"));
+const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue("--" + n).trim();
+const catColor = (k) => cssVar("cat-" + k);
+const yearOf = (ep) => (ep.date || "").slice(0, 4);
+const pct = (x) => `${Math.round(x * 100)}%`;
+const fmt = (x, n = 3) => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(n);
+
+const state = { episodes: [], view: [], sel: 0, hi: -1, vDomain: [-0.3, 0.3], iv: null, tab: "episode" };
+
+/* ------------------------------------------------------------- utilities */
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+function legendInto(node, items) {
+  node.textContent = "";
+  for (const it of items) {
+    if (it === "|") { node.append(el("span", "sep")); continue; }
+    const chip = el("span", "chip");
+    const i = el("i");
+    i.style.background = it.color;
+    if (it.opacity) i.style.opacity = it.opacity;
+    chip.append(i, el("span", null, it.label));
+    node.append(chip);
+  }
+}
+function svgIn(container, w, h) {
+  d3.select(container).selectAll("svg").remove();
+  return d3.select(container).append("svg").attr("width", w).attr("height", h);
+}
+function widthOf(node, fallback = 560) { return Math.max(280, node.clientWidth || fallback); }
+function axisY(g, scale, x0, x1, ticks, fmtFn) {
+  for (const t of ticks) {
+    g.append("line").attr("x1", x0).attr("x2", x1).attr("y1", scale(t)).attr("y2", scale(t))
+      .attr("stroke", t === 0 ? cssVar("baseline") : cssVar("grid")).attr("stroke-width", 1);
+    g.append("text").attr("x", x0 - 7).attr("y", scale(t) + 3.5).attr("text-anchor", "end")
+      .text(fmtFn ? fmtFn(t) : t);
+  }
+}
+
+/* ================================================================ EPISODE */
+const M = { top: 16, right: 16, bottom: 24, left: 46 };
+let xScale, yScale, curEp = null;
+
+function sortedEpisodes(mode) {
+  const eps = state.episodes.slice();  // source order: date ascending
+  const swing = (e) => e.valence_range[1] - e.valence_range[0];
+  if (mode === "newest") eps.reverse();
+  else if (mode === "swing") eps.sort((a, b) => swing(b) - swing(a));
+  else if (mode === "runs") eps.sort((a, b) => b.n_runs - a.n_runs);
+  else if (mode === "valence-hi") eps.sort((a, b) => b._meanV - a._meanV);
+  else if (mode === "valence-lo") eps.sort((a, b) => a._meanV - b._meanV);
+  else if (mode === "heavy") eps.sort((a, b) => b._heavyN - a._heavyN);
+  return eps;
+}
+function currentList() {
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const yr = document.getElementById("f-year").value;
+  const cat = document.getElementById("f-cat").value;
+  const heavyOnly = document.getElementById("f-heavy").checked;
+  return sortedEpisodes(document.getElementById("sort").value).filter(e => {
+    if (q && !((e.guest || "").toLowerCase().includes(q) || (e.title || "").toLowerCase().includes(q))) return false;
+    if (yr !== "all" && yearOf(e) !== yr) return false;
+    if (cat !== "all" && e._modalCat !== cat) return false;
+    if (heavyOnly && !e._heavyN) return false;
+    return true;
+  });
+}
+
+function sparkline(ep) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 100 26");
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.setAttribute("width", "74"); svg.setAttribute("height", "26");
+  svg.setAttribute("aria-hidden", "true");
+  const y = d3.scaleLinear().domain(state.vDomain).range([24, 2]);
+  const g = d3.select(svg);
+  g.append("line").attr("x1", 0).attr("x2", 100).attr("y1", y(0)).attr("y2", y(0))
+    .attr("stroke", cssVar("baseline")).attr("stroke-width", 1)
+    .attr("vector-effect", "non-scaling-stroke");
+  g.append("path").datum(ep.runs).attr("fill", "none")
+    .attr("stroke", cssVar("text-secondary")).attr("stroke-width", 1.25)
+    .attr("stroke-linejoin", "round").attr("vector-effect", "non-scaling-stroke")
+    .attr("d", d3.line().x(r => r.p * 100).y(r => y(r.v)));
+  return svg;
+}
+
+function renderPicker() {
+  state.view = currentList();
+  const list = document.getElementById("eplist");
+  list.textContent = "";
+  document.getElementById("count").textContent =
+    `${state.view.length.toLocaleString()} of ${state.episodes.length.toLocaleString()} episodes`;
+  if (!state.view.length) { list.append(el("div", "empty", "No episodes match those filters.")); return; }
+  const frag = document.createDocumentFragment();
+  state.view.forEach((ep, idx) => {
+    const b = el("button", "eprow");
+    b.type = "button";
+    b.dataset.idx = String(idx);
+    if (idx === state.sel) b.setAttribute("aria-current", "true");
+    const left = el("div");
+    left.style.minWidth = "0";
+    left.append(el("div", "g", ep.guest || "Unknown guest"));
+    const d = el("div", "d");
+    const dot = el("span", "dot");
+    dot.style.background = catColor(ep._modalCat);
+    d.append(dot, el("span", null, `${ep.date} · ${ep.n_runs} runs`));
+    left.append(d);
+    b.append(left, sparkline(ep));
+    b.addEventListener("click", () => select(idx));
+    frag.append(b);
+  });
+  list.append(frag);
+}
+
+function renderEpisode() {
+  const ep = state.view[state.sel];
+  if (!ep) return;
+  curEp = ep;
+  history.replaceState(null, "", `?ep=${encodeURIComponent(ep.id)}${state.tab !== "episode" ? "#" + state.tab : ""}`);
+
+  document.getElementById("ep-guest").textContent = ep.guest || "Unknown guest";
+  const t = document.getElementById("ep-title");
+  t.textContent = "";
+  if (ep.title) {
+    if (ep.url) { const a = el("a", null, ep.title); a.href = ep.url; a.target = "_blank"; a.rel = "noopener"; t.append(a); }
+    else t.append(document.createTextNode(ep.title));
+  }
+
+  const facts = document.getElementById("ep-facts");
+  facts.textContent = "";
+  const items = [
+    [ep.date, "date"],
+    [ep.n_runs, "guest runs"],
+    [pct(ep._emotionalN / ep.n_runs), "emotional runs"],
+    [ep._heavyN, "heavy-topic runs"],
+    [fmt(ep.valence_range[0], 2) + " … " + fmt(ep.valence_range[1], 2), "valence range"],
+    [CAT_LABEL[ep._modalCat], "modal emotion"],
+  ];
+  for (const [v, k] of items) {
+    const f = el("div", "f");
+    f.append(el("div", "v", String(v)), el("div", "k", k));
+    facts.append(f);
+  }
+
+  legendInto(document.getElementById("legend"), [
+    ...CATS.map(c => ({ label: c.label, color: catColor(c.key) })),
+    "|",
+    { label: "Heavy topic", color: cssVar("text-secondary") },
+    "|",
+    { label: "valence +", color: cssVar("val-pos"), opacity: .35 },
+    { label: "valence −", color: cssVar("val-neg"), opacity: .35 },
+  ]);
+
+  const card = document.getElementById("chart");
+  const W = Math.max(320, card.clientWidth - 2);
+  const H = 312;
+  d3.select("#main").selectAll("*").remove();
+  d3.select("#ribbon").selectAll("*").remove();
+  const main = d3.select("#main").attr("width", W).attr("height", H + 6);
+  const rib = d3.select("#ribbon").attr("width", W).attr("height", 68);
+
+  xScale = d3.scaleLinear().domain([0, 1]).range([M.left, W - M.right]);
+  yScale = d3.scaleLinear().domain(state.vDomain).range([H - M.bottom, M.top]);
+  const g = main.append("g");
+  axisY(g, yScale, M.left, W - M.right, yScale.ticks(6), d => d.toFixed(1));
+
+  const areaPos = d3.area().x(r => xScale(r.p)).y0(yScale(0)).y1(r => yScale(Math.max(r.v, 0)));
+  const areaNeg = d3.area().x(r => xScale(r.p)).y0(r => yScale(Math.min(r.v, 0))).y1(yScale(0));
+  g.append("path").datum(ep.runs).attr("fill", cssVar("val-pos")).attr("fill-opacity", 0.11).attr("d", areaPos);
+  g.append("path").datum(ep.runs).attr("fill", cssVar("val-neg")).attr("fill-opacity", 0.11).attr("d", areaNeg);
+  g.append("path").datum(ep.runs).attr("fill", "none").attr("stroke", cssVar("text-secondary"))
+    .attr("stroke-width", 1.75).attr("stroke-linejoin", "round").attr("stroke-linecap", "round")
+    .attr("d", d3.line().x(r => xScale(r.p)).y(r => yScale(r.v)));
+  g.selectAll("circle").data(ep.runs.filter(r => catOf(r) !== "neutral")).enter().append("circle")
+    .attr("cx", r => xScale(r.p)).attr("cy", r => yScale(r.v)).attr("r", 3.6)
+    .attr("fill", r => catColor(catOf(r)))
+    .attr("stroke", cssVar("surface-1")).attr("stroke-width", 1.75).attr("opacity", .92);
+  for (const tk of [0, 0.25, 0.5, 0.75, 1])
+    main.append("text").attr("x", xScale(tk)).attr("y", H - 5).attr("text-anchor", "middle")
+      .text(tk === 0 ? "start" : tk === 1 ? "end" : pct(tk));
+  main.append("text").attr("x", M.left).attr("y", 10).attr("fill", cssVar("muted")).text("valence");
+
+  // Ribbons: contiguous segments, width = time spent there.
+  const runs = ep.runs;
+  const x1 = (i) => (i + 1 < runs.length ? xScale(runs[i + 1].p) : xScale(1));
+  const rg = rib.append("g");
+  const bars = runs.map((r, i) => ({ ...r, i }));
+  rg.selectAll("rect.e").data(bars).enter().append("rect")
+    .attr("x", r => xScale(runs[r.i].p)).attr("y", 3)
+    .attr("width", r => Math.max(1, x1(r.i) - xScale(runs[r.i].p))).attr("height", 14)
+    .attr("fill", r => catColor(catOf(r)));
+  rg.selectAll("rect.h").data(bars).enter().append("rect")
+    .attr("x", r => xScale(runs[r.i].p)).attr("y", 23)
+    .attr("width", r => Math.max(1, x1(r.i) - xScale(runs[r.i].p))).attr("height", 9)
+    .attr("fill", r => (r.heavy ? cssVar("text-secondary") : cssVar("grid")));
+  for (const [y, h] of [[3, 14], [23, 9]])
+    rib.append("rect").attr("x", M.left).attr("y", y).attr("width", W - M.right - M.left)
+      .attr("height", h).attr("fill", "none").attr("stroke", cssVar("grid"));
+  rib.append("text").attr("x", M.left).attr("y", 47).text("dominant emotion per run");
+  rib.append("text").attr("x", M.left).attr("y", 60).text("heavy topic — grief / trauma / anger / regret lexicon");
+
+  renderTable(ep);
+  document.querySelectorAll(".eprow").forEach(n => {
+    if (n.dataset.idx === String(state.sel)) n.setAttribute("aria-current", "true");
+    else n.removeAttribute("aria-current");
+  });
+}
+
+function renderTable(ep) {
+  const tv = document.getElementById("tableview");
+  tv.textContent = "";
+  tv.append(el("summary", null, `Data table — all ${ep.n_runs} guest runs`));
+  const table = el("table", "data");
+  const thead = el("thead"), hr = el("tr");
+  for (const h of ["#", "Position", "Words", "Dominant", "Score", "Valence", "Heavy", "Top scores"]) hr.append(el("th", null, h));
+  thead.append(hr);
+  const tbody = el("tbody");
+  ep.runs.forEach((r, i) => {
+    const tr = el("tr");
+    const top = Object.entries(r.s).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} ${v.toFixed(2)}`).join("  ");
+    for (const v of [i + 1, pct(r.p), r.w, r.d, r.dv.toFixed(2), fmt(r.v), r.heavy ? "yes" : "·", top])
+      tr.append(el("td", null, String(v)));
+    tbody.append(tr);
+  });
+  table.append(thead, tbody);
+  tv.append(table);
+}
+
+/* ------------------------------------------------------ crosshair/tooltip */
+const tip = () => document.getElementById("tooltip");
+function highlight(i) {
+  const ep = curEp;
+  if (!ep || i < 0 || i >= ep.runs.length) return hideTip();
+  state.hi = i;
+  const r = ep.runs[i];
+  const main = d3.select("#main");
+  main.selectAll(".xhair,.hi").remove();
+  main.append("line").attr("class", "xhair")
+    .attr("x1", xScale(r.p)).attr("x2", xScale(r.p)).attr("y1", M.top).attr("y2", yScale.range()[0])
+    .attr("stroke", cssVar("baseline")).attr("stroke-width", 1);
+  main.append("circle").attr("class", "hi")
+    .attr("cx", xScale(r.p)).attr("cy", yScale(r.v)).attr("r", 5.5)
+    .attr("fill", "none").attr("stroke", cssVar("text-primary")).attr("stroke-width", 1.5);
+
+  const t = tip();
+  t.style.display = "block";
+  t.textContent = "";
+  t.append(el("div", "t-val", fmt(r.v)));
+  const cat = catOf(r);
+  t.append(el("div", "t-lab", cat === "neutral" ? "Neutral register" : `${CAT_LABEL[cat]} · ${r.d} ${r.dv.toFixed(2)}`));
+  t.append(el("div", "t-row", `run ${i + 1} of ${ep.runs.length} · ${pct(r.p)} through · ${r.w} words`));
+  if (r.heavy) {
+    const hv = el("div", "t-row");
+    const hk = el("i"); hk.style.background = cssVar("text-secondary");
+    hv.append(hk, el("span", null, "heavy topic"));
+    t.append(hv);
+  }
+  t.append(el("div", "t-sep"));
+  for (const [k, v] of Object.entries(r.s).sort((a, b) => b[1] - a[1]).slice(0, 3)) {
+    const row = el("div", "t-row");
+    const key = el("i");
+    key.style.background = catColor(k === "neutral" ? "neutral" : (TO_CAT[k] || "neutral"));
+    row.append(key, el("span", null, `${k} ${v.toFixed(2)}`));
+    t.append(row);
+  }
+  const card = document.getElementById("chart");
+  const px = xScale(r.p) + 16;
+  t.style.left = `${Math.max(4, Math.min(px, card.clientWidth - t.offsetWidth - 6))}px`;
+  t.style.top = `${Math.max(4, yScale(r.v) - t.offsetHeight - 12)}px`;
+}
+function hideTip() {
+  tip().style.display = "none";
+  d3.select("#main").selectAll(".xhair,.hi").remove();
+  state.hi = -1;
+}
+function nearestIndex(x) {
+  if (!curEp) return -1;
+  const p = xScale.invert(Math.max(M.left, Math.min(x, xScale.range()[1])));
+  let best = 0, bd = Infinity;
+  curEp.runs.forEach((r, i) => { const d = Math.abs(r.p - p); if (d < bd) { bd = d; best = i; } });
+  return best;
+}
+function select(idx, opts) {
+  if (idx < 0 || idx >= state.view.length) return;
+  state.sel = idx;
+  renderEpisode();
+  if (opts && opts.scroll) {
+    const row = document.querySelector(`.eprow[data-idx="${idx}"]`);
+    if (row) row.parentElement.scrollTop = row.offsetTop - row.parentElement.offsetTop - 80;
+  }
+}
+function selectById(id) {
+  const i = state.view.findIndex(e => e.id === id);
+  if (i >= 0) select(i, { scroll: true });
+}
+
+/* ================================================================= TRENDS */
+function trendMix() {
+  const node = document.getElementById("c-mix");
+  const W = widthOf(node, 900), H = 260, m = { top: 12, right: 14, bottom: 30, left: 46 };
+  const byYear = d3.rollup(
+    state.episodes.flatMap(e => e.runs.map(r => ({ y: yearOf(e), c: catOf(r) }))),
+    v => v.length, d => d.y, d => d.c);
+  const years = [...byYear.keys()].sort();
+  const totals = years.map(y => d3.sum([...byYear.get(y).values()]));
+  const maxTot = d3.max(totals);
+  const svg = svgIn(node, W, H);
+  const y = d3.scaleLinear().domain([0, 1]).range([H - m.bottom, m.top]);
+  const x = d3.scaleBand().domain(years).range([m.left, W - m.right]).paddingInner(0.16);
+  axisY(svg, y, m.left, W - m.right, [0, .25, .5, .75, 1], d => pct(d));
+  years.forEach((yr, i) => {
+    const counts = byYear.get(yr);
+    const tot = totals[i];
+    const bw = x.bandwidth() * (0.45 + 0.55 * (tot / maxTot));
+    const bx = x(yr) + (x.bandwidth() - bw) / 2;
+    let acc = 0;
+    for (const c of CATS) {
+      const share = (counts.get(c.key) || 0) / tot;
+      if (!share) continue;
+      svg.append("rect").attr("x", bx).attr("width", bw)
+        .attr("y", y(acc + share)).attr("height", Math.max(0.5, y(acc) - y(acc + share)))
+        .attr("fill", catColor(c.key))
+        .append("title").text(`${yr} · ${c.label} ${pct(share)} (${(counts.get(c.key) || 0).toLocaleString()} runs)`);
+      acc += share;
+    }
+    svg.append("text").attr("x", x(yr) + x.bandwidth() / 2).attr("y", H - 15).attr("text-anchor", "middle").text(yr);
+    svg.append("text").attr("x", x(yr) + x.bandwidth() / 2).attr("y", H - 4).attr("text-anchor", "middle")
+      .attr("fill", cssVar("baseline")).text(tot.toLocaleString());
+  });
+  legendInto(document.getElementById("mix-legend"), CATS.map(c => ({ label: c.label, color: catColor(c.key) })));
+}
+
+function trendArc() {
+  const node = document.getElementById("c-arc");
+  const W = widthOf(node, 440), H = 260, m = { top: 12, right: 14, bottom: 30, left: 46 };
+  const N = 10;
+  const bins = Array.from({ length: N }, () => []);
+  for (const e of state.episodes) for (const r of e.runs)
+    bins[Math.min(N - 1, Math.floor(r.p * N))].push(r.v);
+  const rows = bins.map((vs, i) => {
+    vs.sort(d3.ascending);
+    return { p: (i + 0.5) / N, q1: d3.quantile(vs, .25), med: d3.quantile(vs, .5), q3: d3.quantile(vs, .75) };
+  });
+  const svg = svgIn(node, W, H);
+  const x = d3.scaleLinear().domain([0, 1]).range([m.left, W - m.right]);
+  const yd = [d3.min(rows, r => r.q1), d3.max(rows, r => r.q3)];
+  const pad = (yd[1] - yd[0]) * 0.35;
+  const y = d3.scaleLinear().domain([yd[0] - pad, yd[1] + pad]).range([H - m.bottom, m.top]);
+  axisY(svg, y, m.left, W - m.right, y.ticks(5), d => d.toFixed(2));
+  svg.append("path").datum(rows).attr("fill", cssVar("val-pos")).attr("fill-opacity", .14)
+    .attr("d", d3.area().x(r => x(r.p)).y0(r => y(r.q1)).y1(r => y(r.q3)).curve(d3.curveMonotoneX));
+  svg.append("path").datum(rows).attr("fill", "none").attr("stroke", cssVar("text-primary"))
+    .attr("stroke-width", 1.75).attr("d", d3.line().x(r => x(r.p)).y(r => y(r.med)).curve(d3.curveMonotoneX));
+  svg.selectAll("circle.m").data(rows).enter().append("circle")
+    .attr("cx", r => x(r.p)).attr("cy", r => y(r.med)).attr("r", 2.6).attr("fill", cssVar("text-primary"))
+    .append("title").text(r => `decile ${Math.round(r.p * 10 - 0.5) + 1}: median ${fmt(r.med)} (IQR ${fmt(r.q1)} … ${fmt(r.q3)})`);
+  for (const tk of [0, .25, .5, .75, 1])
+    svg.append("text").attr("x", x(tk)).attr("y", H - 12).attr("text-anchor", "middle")
+      .text(tk === 0 ? "start" : tk === 1 ? "end" : pct(tk));
+}
+
+function trendSwing() {
+  const node = document.getElementById("c-swing");
+  const W = widthOf(node, 440), H = 260, m = { top: 12, right: 14, bottom: 30, left: 46 };
+  const pts = state.episodes.map(e => ({
+    t: new Date(e.date), s: e.valence_range[1] - e.valence_range[0], e,
+  })).filter(d => !isNaN(d.t));
+  const svg = svgIn(node, W, H);
+  const x = d3.scaleTime().domain(d3.extent(pts, d => d.t)).range([m.left, W - m.right]);
+  const y = d3.scaleLinear().domain([0, d3.quantile(pts.map(d => d.s).sort(d3.ascending), .995)]).nice()
+    .range([H - m.bottom, m.top]).clamp(true);
+  axisY(svg, y, m.left, W - m.right, y.ticks(5), d => d.toFixed(2));
+  svg.selectAll("circle").data(pts).enter().append("circle")
+    .attr("cx", d => x(d.t)).attr("cy", d => y(d.s)).attr("r", 2.2)
+    .attr("fill", cssVar("val-neg")).attr("fill-opacity", .30)
+    .style("cursor", "pointer")
+    .on("click", (_, d) => { showTab("episode"); selectById(d.e.id); })
+    .append("title").text(d => `${d.e.guest} · ${d.e.date} · swing ${d.s.toFixed(3)}`);
+  const med = d3.rollups(pts, v => d3.median(v, d => d.s), d => yearOf(d.e))
+    .sort((a, b) => d3.ascending(a[0], b[0]))
+    .map(([yr, m2]) => ({ t: new Date(`${yr}-07-01`), s: m2 }));
+  svg.append("path").datum(med).attr("fill", "none").attr("stroke", cssVar("text-primary"))
+    .attr("stroke-width", 1.75).attr("d", d3.line().x(d => x(d.t)).y(d => y(d.s)));
+  for (const tk of x.ticks(6))
+    svg.append("text").attr("x", x(tk)).attr("y", H - 12).attr("text-anchor", "middle")
+      .text(d3.timeFormat("%Y")(tk));
+}
+
+function trendHeavy() {
+  const node = document.getElementById("c-heavy");
+  const W = widthOf(node, 900), H = 240, m = { top: 12, right: 14, bottom: 32, left: 46 };
+  const N = 20;
+  const heavy = new Array(N).fill(0), all = new Array(N).fill(0);
+  for (const e of state.episodes) for (const r of e.runs) {
+    const b = Math.min(N - 1, Math.floor(r.p * N));
+    all[b]++; if (r.heavy) heavy[b]++;
+  }
+  const hTot = d3.sum(heavy), aTot = d3.sum(all);
+  const svg = svgIn(node, W, H);
+  const x = d3.scaleLinear().domain([0, 1]).range([m.left, W - m.right]);
+  const y = d3.scaleLinear().domain([0, d3.max(heavy.map(v => v / hTot)) * 1.15]).range([H - m.bottom, m.top]);
+  axisY(svg, y, m.left, W - m.right, y.ticks(5), d => (d * 100).toFixed(1) + "%");
+  const bw = (x(1) - x(0)) / N;
+  heavy.forEach((v, i) => {
+    svg.append("rect").attr("x", x(i / N) + 1).attr("width", Math.max(1, bw - 2))
+      .attr("y", y(v / hTot)).attr("height", Math.max(0, y(0) - y(v / hTot)))
+      .attr("fill", cssVar("text-secondary")).attr("fill-opacity", .85)
+      .append("title").text(`${pct(i / N)}–${pct((i + 1) / N)} · ${v.toLocaleString()} heavy runs (${(100 * v / hTot).toFixed(1)}% of heavy)`);
+  });
+  svg.append("path").datum(all.map((v, i) => ({ p: (i + 0.5) / N, v: v / aTot })))
+    .attr("fill", "none").attr("stroke", cssVar("val-pos")).attr("stroke-width", 1.75)
+    .attr("stroke-dasharray", "4 3")
+    .attr("d", d3.line().x(d => x(d.p)).y(d => y(d.v)));
+  for (const tk of [0, .25, .5, .75, 1])
+    svg.append("text").attr("x", x(tk)).attr("y", H - 14).attr("text-anchor", "middle")
+      .text(tk === 0 ? "start" : tk === 1 ? "end" : pct(tk));
+  node.querySelectorAll(".legend").forEach(n => n.remove());
+  const lg = el("div", "legend");
+  lg.style.marginTop = "6px";
+  legendInto(lg, [
+    { label: "share of all heavy runs", color: cssVar("text-secondary") },
+    { label: "share of all runs (reference)", color: cssVar("val-pos") },
+  ]);
+  node.append(lg);
+}
+
+function leaderboards() {
+  const swing = (e) => e.valence_range[1] - e.valence_range[0];
+  const eligible = state.episodes.filter(e => e.n_runs >= 15);
+  const boards = [
+    ["lb-swing", state.episodes.slice().sort((a, b) => swing(b) - swing(a)), e => swing(e).toFixed(3)],
+    ["lb-emotional", eligible.slice().sort((a, b) => b._emotionalN / b.n_runs - a._emotionalN / a.n_runs), e => pct(e._emotionalN / e.n_runs)],
+    ["lb-heavy", eligible.slice().sort((a, b) => b._heavyN / b.n_runs - a._heavyN / a.n_runs), e => pct(e._heavyN / e.n_runs)],
+  ];
+  for (const [id, list, val] of boards) {
+    const table = document.getElementById(id);
+    table.textContent = "";
+    list.slice(0, 10).forEach((e, i) => {
+      const tr = el("tr");
+      tr.append(el("td", "r", String(i + 1)));
+      const n = el("td", "n");
+      const b = el("button", null, e.guest || "Unknown guest");
+      b.type = "button";
+      b.addEventListener("click", () => { showTab("episode"); selectById(e.id); });
+      n.append(b);
+      tr.append(n, el("td", "y", (e.date || "").slice(0, 4)), el("td", "v", val(e)));
+      table.append(tr);
+    });
+  }
+}
+
+function renderTrends() { trendMix(); trendArc(); trendSwing(); trendHeavy(); leaderboards(); }
+
+/* ============================================================ INTERVIEWER */
+const IV_ROLES = [
+  ["question", "cat-engaged"], ["statement", "cat-warmth"], ["probe", "cat-joy"],
+  ["backchannel", "cat-neutral"], ["clip_setup", "cat-fear"],
+];
+const IV_FLAGS = [
+  ["has_question", "cat-engaged"], ["hedge", "cat-joy"], ["pivot", "cat-fear"], ["empathy", "cat-sadness"],
+];
+const IV_ACTS = [
+  ["question", "cat-engaged"], ["statement", "cat-warmth"], ["probe", "cat-joy"],
+  ["answer", "cat-sadness"], ["backchannel", "cat-neutral"], ["other", "cat-baseline"],
+];
+
+function stacked(node, legendNode, years, series, colorOf, labelOf) {
+  const W = widthOf(node, 440), H = 250, m = { top: 12, right: 14, bottom: 28, left: 46 };
+  const svg = svgIn(node, W, H);
+  const y = d3.scaleLinear().domain([0, 1]).range([H - m.bottom, m.top]);
+  const x = d3.scaleBand().domain(years).range([m.left, W - m.right]).paddingInner(0.18);
+  axisY(svg, y, m.left, W - m.right, [0, .25, .5, .75, 1], d => pct(d));
+  years.forEach(yr => {
+    let acc = 0;
+    for (const key of series.keys) {
+      const share = series.get(yr, key);
+      if (!share) continue;
+      svg.append("rect").attr("x", x(yr)).attr("width", x.bandwidth())
+        .attr("y", y(acc + share)).attr("height", Math.max(0.5, y(acc) - y(acc + share)))
+        .attr("fill", colorOf(key))
+        .append("title").text(`${yr} · ${labelOf(key)} ${pct(share)}`);
+      acc += share;
+    }
+    svg.append("text").attr("x", x(yr) + x.bandwidth() / 2).attr("y", H - 12)
+      .attr("text-anchor", "middle").text(yr.slice(2));
+  });
+  legendInto(legendNode, series.keys.map(k => ({ label: labelOf(k), color: colorOf(k) })));
+}
+
+function renderInterviewer() {
+  const banner = document.getElementById("iv-banner");
+  const grid = document.getElementById("iv-grid");
+  banner.textContent = "";
+  if (!state.iv) {
+    grid.style.display = "none";
+    const b = el("div", "banner");
+    b.append(el("b", null, "No interviewer data."));
+    const s = el("span");
+    s.append(document.createTextNode("Generate it with "));
+    s.append(el("code", null, "python3 analysis/scripts/13_interviewer_trends.py"), document.createTextNode(" — it writes docs/data/interviewer_trends.json from freshair_training_dialogue_acts.jsonl."));
+    b.append(s);
+    banner.append(b);
+    return;
+  }
+  grid.style.display = "";
+  if (state.iv._stub) {
+    const b = el("div", "banner");
+    b.append(el("b", null, "Synthetic placeholder."));
+    const s = el("span");
+    s.append(document.createTextNode("These four charts are drawn from a stub file so the layout is reviewable. Run "));
+    s.append(el("code", null, "python3 analysis/scripts/13_interviewer_trends.py"), document.createTextNode(" to replace it with measured values."));
+    b.append(s);
+    banner.append(b);
+  }
+
+  const yrs = state.iv.years.map(d => d.year);
+  const byYear = new Map(state.iv.years.map(d => [d.year, d]));
+  const colorFor = (map) => (k) => {
+    const hit = map.find(([kk]) => kk === k);
+    return hit ? (hit[1] === "cat-baseline" ? cssVar("baseline") : cssVar(hit[1])) : cssVar("muted");
+  };
+  const nice = (k) => k.replace(/_/g, " ");
+
+  stacked(document.getElementById("c-iv-role"), document.getElementById("iv-role-legend"), yrs, {
+    keys: IV_ROLES.map(r => r[0]),
+    get: (yr, k) => (byYear.get(yr).role_shares || {})[k] || 0,
+  }, colorFor(IV_ROLES), nice);
+
+  stacked(document.getElementById("c-iv-da"), document.getElementById("iv-da-legend"), yrs, {
+    keys: IV_ACTS.map(r => r[0]),
+    get: (yr, k) => (byYear.get(yr).dialogue_act_fractions || {})[k] || 0,
+  }, colorFor(IV_ACTS), nice);
+
+  // flags: small multiples of lines, each on its own scale (empathy is 1.4%)
+  const node = document.getElementById("c-iv-flags");
+  const W = widthOf(node, 440), rowH = 56, m = { top: 8, right: 14, bottom: 22, left: 46 };
+  const H = m.top + rowH * IV_FLAGS.length + m.bottom;
+  const svg = svgIn(node, W, H);
+  const x = d3.scalePoint().domain(yrs).range([m.left, W - m.right]).padding(0.5);
+  IV_FLAGS.forEach(([key, cvar], i) => {
+    const top = m.top + i * rowH;
+    const vals = yrs.map(yr => (byYear.get(yr).flag_rates || {})[key] || 0);
+    const y = d3.scaleLinear().domain([0, d3.max(vals) * 1.25 || 1]).range([top + rowH - 12, top + 6]);
+    svg.append("line").attr("x1", m.left).attr("x2", W - m.right).attr("y1", y(0)).attr("y2", y(0))
+      .attr("stroke", cssVar("grid"));
+    svg.append("path").datum(vals.map((v, j) => ({ yr: yrs[j], v })))
+      .attr("fill", "none").attr("stroke", cssVar(cvar)).attr("stroke-width", 1.75)
+      .attr("d", d3.line().x(d => x(d.yr)).y(d => y(d.v)));
+    svg.selectAll(null).data(vals.map((v, j) => ({ yr: yrs[j], v }))).enter().append("circle")
+      .attr("cx", d => x(d.yr)).attr("cy", d => y(d.v)).attr("r", 2.2).attr("fill", cssVar(cvar))
+      .append("title").text(d => `${d.yr} · ${nice(key)} ${(d.v * 100).toFixed(1)}%`);
+    svg.append("text").attr("x", m.left - 7).attr("y", y(0) + 3.5).attr("text-anchor", "end").text("0");
+    svg.append("text").attr("x", m.left).attr("y", top + 4)
+      .attr("fill", cssVar("text-secondary")).text(`${nice(key)} · peak ${(d3.max(vals) * 100).toFixed(1)}%`);
+  });
+  for (const yr of yrs)
+    svg.append("text").attr("x", x(yr)).attr("y", H - 6).attr("text-anchor", "middle").text(yr.slice(2));
+  legendInto(document.getElementById("iv-flag-legend"),
+    IV_FLAGS.map(([k, c]) => ({ label: nice(k), color: cssVar(c) })));
+
+  // length + insight density
+  const ln = document.getElementById("c-iv-len");
+  const W2 = widthOf(ln, 900), H2 = 220, m2 = { top: 14, right: 52, bottom: 28, left: 46 };
+  const s2 = svgIn(ln, W2, H2);
+  const x2 = d3.scalePoint().domain(yrs).range([m2.left, W2 - m2.right]).padding(0.5);
+  const wc = yrs.map(yr => byYear.get(yr).median_word_count || 0);
+  const ins = yrs.map(yr => byYear.get(yr).insight_fraction || 0);
+  const yL = d3.scaleLinear().domain([0, d3.max(wc) * 1.2]).nice().range([H2 - m2.bottom, m2.top]);
+  const yR = d3.scaleLinear().domain([0, d3.max(ins) * 1.3]).nice().range([H2 - m2.bottom, m2.top]);
+  axisY(s2, yL, m2.left, W2 - m2.right, yL.ticks(4), d => d);
+  s2.append("path").datum(wc.map((v, i) => ({ yr: yrs[i], v })))
+    .attr("fill", "none").attr("stroke", cssVar("text-primary")).attr("stroke-width", 1.75)
+    .attr("d", d3.line().x(d => x2(d.yr)).y(d => yL(d.v)));
+  s2.append("path").datum(ins.map((v, i) => ({ yr: yrs[i], v })))
+    .attr("fill", "none").attr("stroke", cssVar("cat-engaged")).attr("stroke-width", 1.75)
+    .attr("stroke-dasharray", "4 3")
+    .attr("d", d3.line().x(d => x2(d.yr)).y(d => yR(d.v)));
+  for (const tk of yR.ticks(4))
+    s2.append("text").attr("x", W2 - m2.right + 7).attr("y", yR(tk) + 3.5)
+      .attr("fill", cssVar("cat-engaged")).text((tk * 100).toFixed(0) + "%");
+  for (const yr of yrs)
+    s2.append("text").attr("x", x2(yr)).attr("y", H2 - 10).attr("text-anchor", "middle").text(yr);
+  s2.append("text").attr("x", m2.left).attr("y", 9).text("median words per response");
+  s2.append("text").attr("x", W2 - m2.right + 7).attr("y", 9).attr("fill", cssVar("cat-engaged")).text("insight");
+}
+
+/* =================================================================== boot */
+function showTab(name) {
+  state.tab = name;
+  for (const t of ["episode", "trends", "corpus"]) {
+    document.getElementById("tab-" + t).setAttribute("aria-selected", String(t === name));
+    document.getElementById("panel-" + t).hidden = t !== name;
+  }
+  if (name === "trends") renderTrends();
+  if (name === "corpus") renderInterviewer();
+  if (name === "episode" && curEp) renderEpisode();
+}
+
+function derive() {
+  for (const e of state.episodes) {
+    let emotional = 0, heavy = 0, sum = 0;
+    const counts = {};
+    for (const r of e.runs) {
+      const c = catOf(r);
+      counts[c] = (counts[c] || 0) + 1;
+      if (c !== "neutral") emotional++;
+      if (r.heavy) heavy++;
+      sum += r.v;
+    }
+    e._emotionalN = emotional;
+    e._heavyN = heavy;
+    e._meanV = sum / e.runs.length;
+    const nonNeutral = CATS.filter(c => c.key !== "neutral").map(c => [c.key, counts[c.key] || 0]);
+    nonNeutral.sort((a, b) => b[1] - a[1]);
+    e._modalCat = nonNeutral[0][1] ? nonNeutral[0][0] : "neutral";
+  }
+}
+
+async function boot() {
+  const qs = new URLSearchParams(location.search);
+  const th = qs.get("theme");
+  if (th === "light" || th === "dark") document.documentElement.setAttribute("data-theme", th);
+
+  const data = await d3.json("./data/emotion_timelines.json");
+  state.episodes = data.episodes;
+  derive();
+  const vs = state.episodes.flatMap(e => e.runs.map(r => r.v));
+  state.vDomain = [Math.floor((d3.min(vs) - .05) * 20) / 20, Math.ceil((d3.max(vs) + .05) * 20) / 20];
+
+  const dek = document.getElementById("dek");
+  dek.textContent = "";
+  dek.append(document.createTextNode("Every guest run in "));
+  dek.append(el("b", null, `${data.meta.episodes.toLocaleString()} episodes`));
+  dek.append(document.createTextNode(", scored with GoEmotions ("));
+  dek.append(el("span", "mono", data.meta.model));
+  dek.append(document.createTextNode("). Valence is mean "));
+  const p = el("b", "pos", "positive"); const n = el("b", "neg", "negative");
+  dek.append(p, document.createTextNode(" minus mean "), n);
+  dek.append(document.createTextNode(" emotion; a run is called emotional when its top non-neutral label clears 0.20."));
+
+  const years = [...new Set(state.episodes.map(yearOf))].sort();
+  const totalRuns = data.meta.runs;
+  const emo = d3.sum(state.episodes, e => e._emotionalN);
+  const hvy = d3.sum(state.episodes, e => e._heavyN);
+  const sb = document.getElementById("statbar");
+  sb.textContent = "";
+  for (const [v, k] of [
+    [data.meta.episodes.toLocaleString(), "episodes"],
+    [totalRuns.toLocaleString(), "guest runs"],
+    [`${years[0]}–${years[years.length - 1]}`, "span"],
+    [pct(emo / totalRuns), "emotional runs"],
+    [pct(hvy / totalRuns), "heavy-topic runs"],
+    [d3.median(state.episodes, e => e.valence_range[1] - e.valence_range[0]).toFixed(3), "median swing"],
+  ]) {
+    const s = el("div", "stat");
+    s.append(el("div", "v", v), el("div", "k", k));
+    sb.append(s);
+  }
+
+  const fy = document.getElementById("f-year");
+  fy.append(new Option("All years", "all"));
+  for (const y of years.slice().reverse()) fy.append(new Option(y, y));
+  const fc = document.getElementById("f-cat");
+  fc.append(new Option("Any modal emotion", "all"));
+  for (const c of CATS) fc.append(new Option(c.label, c.key));
+
+  renderPicker();
+  const want = qs.get("ep");
+  const i = want ? state.view.findIndex(e => e.id === want) : -1;
+  select(i >= 0 ? i : 0, { scroll: i > 0 });
+
+  state.iv = await d3.json("./data/interviewer_trends.json").catch(() => null);
+
+  const hash = location.hash.slice(1);
+  showTab(["trends", "corpus"].includes(hash) ? hash : "episode");
+
+  /* ------------------------------------------------------------- wiring */
+  for (const t of ["episode", "trends", "corpus"])
+    document.getElementById("tab-" + t).addEventListener("click", () => showTab(t));
+  for (const id of ["q", "f-year", "f-cat", "sort", "f-heavy"])
+    document.getElementById(id).addEventListener(id === "q" ? "input" : "change", () => {
+      const keep = curEp && curEp.id;
+      renderPicker();
+      const j = keep ? state.view.findIndex(e => e.id === keep) : -1;
+      select(j >= 0 ? j : 0, { scroll: j > 0 });
+    });
+  document.getElementById("prev").addEventListener("click", () => select(state.sel - 1, { scroll: true }));
+  document.getElementById("next").addEventListener("click", () => select(state.sel + 1, { scroll: true }));
+  document.getElementById("theme").addEventListener("click", () => {
+    const root = document.documentElement;
+    const cur = root.getAttribute("data-theme") ||
+      (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    root.setAttribute("data-theme", cur === "dark" ? "light" : "dark");
+    renderPicker();
+    showTab(state.tab);
+  });
+
+  const card = document.getElementById("chart");
+  card.addEventListener("pointermove", (e) => {
+    const rect = card.getBoundingClientRect();
+    highlight(nearestIndex(e.clientX - rect.left));
+  });
+  card.addEventListener("pointerleave", hideTip);
+  card.addEventListener("keydown", (e) => {
+    if (!curEp) return;
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      const cur = state.hi < 0 ? 0 : state.hi;
+      highlight(e.key === "ArrowRight" ? Math.min(curEp.runs.length - 1, cur + 1) : Math.max(0, cur - 1));
+    } else if (e.key === "Escape") hideTip();
+  });
+  let rt;
+  window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => showTab(state.tab), 140); });
+}
+
+boot().catch(err => {
+  document.getElementById("dek").textContent = "Failed to load data: " + err;
+  console.error(err);
+});
+</script>
+</body>
+</html>

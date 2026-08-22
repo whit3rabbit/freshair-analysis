@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "freshair",
+  "owner": {
+    "name": "whit3rabbit",
+    "url": "https://github.com/whit3rabbit"
+  },
+  "description": "Fresh Air interviewer-coach: a Claude Code skill that coaches a live interview turn-by-turn, grounded in a model trained on the NPR Fresh Air corpus.",
+  "plugins": [
+    {
+      "name": "freshair",
+      "source": "./",
+      "description": "Coaches an interviewer turn-by-turn (role/empathy/hedge/pivot/length + corpus-measured wording style), predicting from a small multi-task model trained on 1,066 real Fresh Air episodes. Includes freshair-coach (the live coaching skill) and freshair-pipeline (a driver for reproducing the underlying analysis).",
+      "category": "productivity",
+      "author": {
+        "name": "whit3rabbit",
+        "url": "https://github.com/whit3rabbit"
+      },
+      "keywords": ["interview", "coaching", "nlp", "emotion-analysis", "npr", "fresh-air"]
+    }
+  ]
+}

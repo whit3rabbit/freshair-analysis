@@ -1,0 +1,117 @@
+{
+  "runs": 255,
+  "mean_key_emotions": {
+    "sadness": 0.0225,
+    "anger": 0.0026,
+    "fear": 0.012,
+    "joy": 0.0194,
+    "amusement": 0.0085,
+    "gratitude": 0.0333,
+    "love": 0.0233,
+    "pride": 0.0034,
+    "remorse": 0.0032,
+    "embarrassment": 0.0021,
+    "neutral": 0.456,
+    "grief": 0.0014
+  },
+  "polarity_cat_counts": {
+    "neutral": 255
+  },
+  "state_validation": {
+    "grief_loss": {
+      "n": 17,
+      "expected_emotions": [
+        "sadness",
+        "grief"
+      ],
+      "mean_scores": {
+        "sadness": 0.1563,
+        "grief": 0.0068
+      }
+    },
+    "trauma_fear": {
+      "n": 10,
+      "expected_emotions": [
+        "fear",
+        "nervousness",
+        "sadness"
+      ],
+      "mean_scores": {
+        "fear": 0.0781,
+        "nervousness": 0.0117,
+        "sadness": 0.0647
+      }
+    },
+    "anger": {
+      "n": 7,
+      "expected_emotions": [
+        "anger",
+        "disgust",
+        "annoyance"
+      ],
+      "mean_scores": {
+        "anger": 0.0053,
+        "disgust": 0.0042,
+        "annoyance": 0.0634
+      }
+    },
+    "defensiveness": {
+      "n": 1,
+      "expected_emotions": [
+        "anger",
+        "disapproval",
+        "annoyance"
+      ],
+      "mean_scores": {
+        "anger": 0.0008,
+        "disapproval": 0.016,
+        "annoyance": 0.0107
+      }
+    },
+    "triumph_pride": {
+      "n": 3,
+      "expected_emotions": [
+        "pride",
+        "joy"
+      ],
+      "mean_scores": {
+        "pride": 0.1005,
+        "joy": 0.0296
+      }
+    },
+    "humor_domain": {
+      "n": 3,
+      "expected_emotions": [
+        "amusement"
+      ],
+      "mean_scores": {
+        "amusement": 0.5369
+      }
+    },
+    "regret_shame": {
+      "n": 2,
+      "expected_emotions": [
+        "remorse",
+        "embarrassment"
+      ],
+      "mean_scores": {
+        "remorse": 0.1301,
+        "embarrassment": 0.0165
+      }
+    },
+    "affection_gratitude": {
+      "n": 3,
+      "expected_emotions": [
+        "gratitude",
+        "love",
+        "admiration"
+      ],
+      "mean_scores": {
+        "gratitude": 0.3576,
+        "love": 0.003,
+        "admiration": 0.2625
+      }
+    }
+  },
+  "truncated_share": 2.7
+}

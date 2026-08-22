@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fresh Air — emotional rollercoaster</title>
+<script src="./vendor/d3.v7.min.js"></script>
+<style>
+  /* Palette per dataviz reference; categorical slots 2-7 (slot 1 blue and
+     slot 8 red are reserved for the valence poles). Dark mode is selected
+     values, not a flip. */
+  :root {
+    color-scheme: light;
+    --page: #f9f9f7; --surface-1: #fcfcfb;
+    --text-primary: #0b0b0b; --text-secondary: #52514e; --muted: #898781;
+    --grid: #e1e0d9; --baseline: #c3c2b7; --border: rgba(11,11,11,0.10);
+    --val-pos: #2a78d6; --val-neg: #e34948;
+    --cat-engaged: #eb6834; --cat-warmth: #1baf7a; --cat-joy: #eda100;
+    --cat-sadness: #e87ba4; --cat-anger: #008300; --cat-fear: #4a3aa7;
+    --cat-neutral: #d8d7d0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --page: #0d0d0d; --surface-1: #1a1a19;
+      --text-primary: #ffffff; --text-secondary: #c3c2b7; --muted: #898781;
+      --grid: #2c2c2a; --baseline: #383835; --border: rgba(255,255,255,0.10);
+      --val-pos: #3987e5; --val-neg: #e66767;
+      --cat-engaged: #d95926; --cat-warmth: #199e70; --cat-joy: #c98500;
+      --cat-sadness: #d55181; --cat-anger: #008300; --cat-fear: #9085e9;
+      --cat-neutral: #33332f;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface-1: #1a1a19;
+    --text-primary: #ffffff; --text-secondary: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --baseline: #383835; --border: rgba(255,255,255,0.10);
+    --val-pos: #3987e5; --val-neg: #e66767;
+    --cat-engaged: #d95926; --cat-warmth: #199e70; --cat-joy: #c98500;
+    --cat-sadness: #d55181; --cat-anger: #008300; --cat-fear: #9085e9;
+    --cat-neutral: #33332f;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--page); color: var(--text-primary);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 20px 20px 60px; }
+  header h1 { font-size: 19px; margin: 0 0 2px; }
+  header p { margin: 0; color: var(--text-secondary); font-size: 13px; }
+  header p .pole-pos, header p .pole-neg { font-weight: 600; }
+  header p .pole-pos { color: var(--val-pos); }
+  header p .pole-neg { color: var(--val-neg); }
+
+  .controls {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    margin: 14px 0 10px;
+  }
+  .controls input[type="search"], .controls select, .controls button {
+    font: inherit; color: var(--text-primary);
+    background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 10px;
+  }
+  .controls button { cursor: pointer; }
+  .controls button:hover { border-color: var(--baseline); }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 12px; }
+  .legend .chip { display: inline-flex; align-items: center; gap: 6px;
+    color: var(--text-secondary); font-size: 12.5px; }
+  .legend .chip i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .legend .sep { width: 1px; background: var(--grid); margin: 2px 2px; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; }
+  @media (max-width: 1020px) { .layout { grid-template-columns: 1fr; } }
+
+  .card { background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 16px; }
+  .ep-head h2 { margin: 0; font-size: 16px; }
+  .ep-head .sub { color: var(--text-secondary); font-size: 12.5px; margin-top: 2px; }
+  .ep-head .sub a { color: var(--text-secondary); }
+
+  .chart { position: relative; margin-top: 10px; outline: none; }
+  .chart:focus-visible { box-shadow: 0 0 0 2px var(--baseline); border-radius: 8px; }
+  svg text { font-family: inherit; fill: var(--muted); font-size: 11px; }
+  svg .axis-zero line { stroke: var(--baseline); }
+  .tooltip {
+    position: absolute; pointer-events: none; min-width: 190px; z-index: 5;
+    background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 10px; box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+    font-size: 12.5px; display: none;
+  }
+  .tooltip .t-val { font-size: 16px; font-weight: 600; color: var(--text-primary); }
+  .tooltip .t-lab { color: var(--text-secondary); }
+  .tooltip .t-row { display: flex; align-items: center; gap: 6px;
+    color: var(--text-secondary); }
+  .tooltip .t-row i { width: 10px; height: 2px; border-radius: 1px; display: inline-block; }
+
+  details.tableview { margin-top: 12px; }
+  details.tableview summary { cursor: pointer; color: var(--text-secondary); font-size: 13px; }
+  details.tableview table { border-collapse: collapse; margin-top: 8px; width: 100%;
+    font-variant-numeric: tabular-nums; font-size: 12.5px; }
+  details.tableview th, details.tableview td { text-align: right; padding: 3px 10px;
+    border-bottom: 1px solid var(--grid); }
+  details.tableview th:first-child, details.tableview td:first-child { text-align: left; }
+
+  .picker h3 { margin: 0 0 8px; font-size: 14px; color: var(--text-secondary); }
+  /* minmax(0,1fr): grid items default to min-width:auto, and the nowrap
+     labels would otherwise force the tracks wider than the sidebar and
+     spill over the main column. 0 lets the ellipsis engage. */
+  .picker .grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; }
+  .picker.card { overflow: hidden; }
+  .spark { min-width: 0; background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 6px 4px; cursor: pointer; }
+  .spark:hover { border-color: var(--baseline); }
+  .spark.selected { border-color: var(--text-secondary); box-shadow: 0 0 0 1px var(--text-secondary); }
+  .spark .lab { font-size: 11px; color: var(--text-secondary); white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; }
+  .picker .more { margin: 10px 0; color: var(--text-secondary); font-size: 12.5px; }
+  .loading { color: var(--text-secondary); padding: 20px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Fresh Air — the emotional rollercoaster</h1>
+    <p id="subtitle">Loading corpus…</p>
+  </header>
+
+  <div class="controls" role="group" aria-label="episode controls">
+    <input type="search" id="search" placeholder="Search guest or title…" aria-label="Search guest or title">
+    <select id="sort" aria-label="Sort episodes">
+      <option value="newest">Newest first</option>
+      <option value="oldest">Oldest first</option>
+      <option value="runs">Most runs</option>
+      <option value="swing">Biggest swing</option>
+    </select>
+    <button id="prev" title="Previous episode">‹ Prev</button>
+    <button id="next" title="Next episode">Next ›</button>
+    <button id="theme" title="Toggle light / dark">◐ Theme</button>
+  </div>
+
+  <div class="legend" id="legend"></div>
+
+  <div class="layout">
+    <main>
+      <div class="card">
+        <div class="ep-head" id="ep-head"></div>
+        <div class="chart" id="chart" tabindex="0"
+             aria-label="Emotional valence over interview time. Arrow keys move the crosshair.">
+          <svg id="main"></svg>
+          <svg id="ribbon"></svg>
+          <div class="tooltip" id="tooltip"></div>
+        </div>
+        <details class="tableview" id="tableview">
+          <summary>Data table — every run of this episode</summary>
+        </details>
+      </div>
+    </main>
+
+    <aside class="picker card">
+      <h3 id="picker-count">Episodes</h3>
+      <div class="grid" id="sparkgrid"></div>
+      <button class="more" id="more">Show more…</button>
+    </aside>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* Fold 28 GoEmotions labels into 6 display categories + neutral.
+   Slot order is fixed by prevalence (measured over all 39,305 runs):
+   engaged 23.3%, warmth 14.3%, joy 5.3%, sadness 4.5%, anger 3.6%, fear 1.4%. */
+const FOLD = {
+  joy:      ["joy", "amusement", "pride", "excitement", "optimism", "relief"],
+  warmth:   ["gratitude", "love", "admiration", "caring", "desire"],
+  sadness:  ["sadness", "grief", "disappointment", "remorse", "embarrassment"],
+  fear:     ["fear", "nervousness"],
+  anger:    ["anger", "disgust", "annoyance", "disapproval"],
+  engaged:  ["approval", "realization", "confusion", "curiosity", "surprise"],
+};
+const TO_CAT = {};
+for (const [cat, labels] of Object.entries(FOLD)) for (const e of labels) TO_CAT[e] = cat;
+const CATS = [
+  { key: "engaged",  label: "Engaged",  css: "cat-engaged"  },
+  { key: "warmth",   label: "Warmth",   css: "cat-warmth"   },
+  { key: "joy",      label: "Joy",      css: "cat-joy"      },
+  { key: "sadness",  label: "Sadness",  css: "cat-sadness"  },
+  { key: "anger",    label: "Anger",    css: "cat-anger"    },
+  { key: "fear",     label: "Fear",     css: "cat-fear"     },
+  { key: "neutral",  label: "Neutral",  css: "cat-neutral"  },
+];
+const catOf = (r) => r.cat || (r.d === "neutral" ? "neutral" : (TO_CAT[r.d] || "engaged"));
+/* getPropertyValue needs the full custom-property name, leading dashes and all */
+const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue("--" + name).trim();
+
+const state = { episodes: [], view: [], sel: 0, shown: 0, hi: -1 };
+
+/* ------------------------------------------------------------ legend */
+function buildLegend() {
+  const el = document.getElementById("legend");
+  el.textContent = "";
+  for (const c of CATS) {
+    const chip = document.createElement("span");
+    chip.className = "chip";
+    const i = document.createElement("i");
+    i.style.background = `var(--${c.css})`;
+    const t = document.createElement("span");
+    t.textContent = c.label;
+    chip.append(i, t);
+    el.append(chip);
+  }
+  const sep = document.createElement("span"); sep.className = "sep"; el.append(sep);
+  const heavy = document.createElement("span"); heavy.className = "chip";
+  const hi = document.createElement("i");
+  hi.style.background = "var(--text-secondary)";
+  const ht = document.createElement("span"); ht.textContent = "Heavy topic";
+  heavy.append(hi, ht);
+  el.append(heavy);
+  const sep2 = document.createElement("span"); sep2.className = "sep"; el.append(sep2);
+  const pos = document.createElement("span"); pos.className = "chip";
+  const pi = document.createElement("i"); pi.style.background = "var(--val-pos)"; pi.style.opacity = 0.35;
+  const pt = document.createElement("span"); pt.textContent = "valence +";
+  pos.append(pi, pt);
+  const neg = document.createElement("span"); neg.className = "chip";
+  const ni = document.createElement("i"); ni.style.background = "var(--val-neg)"; ni.style.opacity = 0.35;
+  const nt = document.createElement("span"); nt.textContent = "valence −";
+  neg.append(ni, nt);
+  el.append(pos, neg);
+}
+
+/* --------------------------------------------------------- selection */
+function sortedEpisodes(mode) {
+  const eps = state.episodes.slice();   // source order: date ascending
+  if (mode === "newest") eps.reverse();
+  else if (mode === "oldest") { /* ascending already */ }
+  else if (mode === "runs") eps.sort((a, b) => b.n_runs - a.n_runs);
+  else if (mode === "swing")
+    eps.sort((a, b) => (b.valence_range[1] - b.valence_range[0]) - (a.valence_range[1] - a.valence_range[0]));
+  return eps;
+}
+
+function currentList() {
+  const q = document.getElementById("search").value.trim().toLowerCase();
+  const eps = sortedEpisodes(document.getElementById("sort").value);
+  return q ? eps.filter(e =>
+    e.guest.toLowerCase().includes(q) || e.title.toLowerCase().includes(q)) : eps;
+}
+
+/* ------------------------------------------------------------ sparklines */
+function drawSpark(container, ep, idx) {
+  const d = document.createElement("div");
+  d.className = "spark" + (idx === state.sel ? " selected" : "");
+  d.setAttribute("role", "button");
+  d.setAttribute("tabindex", "0");
+  d.dataset.idx = String(idx);
+  const lab = document.createElement("div");
+  lab.className = "lab";
+  lab.textContent = `${ep.guest} · ${ep.date}`;
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("width", "100%"); svg.setAttribute("height", "40");
+  container.append(d); d.append(lab, svg);
+
+  const W = svg.clientWidth || 140, H = 40;
+  const x = d3.scaleLinear().domain([0, 1]).range([2, W - 2]);
+  const y = d3.scaleLinear().domain(state.vDomain).range([H - 4, 4]);
+  const g = d3.select(svg);
+  g.append("line").attr("x1", 2).attr("x2", W - 2)
+    .attr("y1", y(0)).attr("y2", y(0))
+    .attr("stroke", cssVar("baseline")).attr("stroke-width", 1);
+  g.append("path")
+    .datum(ep.runs)
+    .attr("fill", "none")
+    .attr("stroke", cssVar("val-pos"))
+    .attr("stroke-width", 1.5)
+    .attr("stroke-linejoin", "round")
+    .attr("d", d3.line().x(r => x(r.p)).y(r => y(r.v)));
+
+  const pick = () => { selectEpisodeByIdx(idx); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  d.addEventListener("click", pick);
+  d.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+}
+
+function renderPicker(reset) {
+  state.view = currentList();
+  if (reset) state.shown = 0;
+  const grid = document.getElementById("sparkgrid");
+  if (reset) grid.textContent = "";
+  const BATCH = 48;
+  const end = Math.min(state.shown + BATCH, state.view.length);
+  for (let i = state.shown; i < end; i++) drawSpark(grid, state.view[i], i);
+  state.shown = end;
+  document.getElementById("picker-count").textContent =
+    `Episodes — showing ${state.shown} of ${state.view.length}`;
+  document.getElementById("more").style.display =
+    state.shown < state.view.length ? "block" : "none";
+}
+
+/* ------------------------------------------------------------ main chart */
+const M = { top: 14, right: 16, bottom: 22, left: 44 };
+let xScale, yScale, curEp = null;
+
+function renderEpisode() {
+  const ep = state.view[state.sel];
+  if (!ep) return;
+  curEp = ep;
+
+  const head = document.getElementById("ep-head");
+  head.textContent = "";
+  const h2 = document.createElement("h2");
+  h2.textContent = `${ep.guest}`;
+  const sub = document.createElement("div");
+  sub.className = "sub";
+  const emotional = ep.runs.filter(r => catOf(r) !== "neutral").length;
+  const heavyN = ep.runs.filter(r => r.heavy).length;
+  const dateSpan = document.createElement("span");
+  dateSpan.textContent = `${ep.date} · ${ep.n_runs} guest runs · ${Math.round(100 * emotional / ep.n_runs)}% emotional runs · ${heavyN} heavy-topic · valence ${ep.valence_range[0]} … ${ep.valence_range[1]}`;
+  sub.append(dateSpan);
+  if (ep.title) {
+    sub.append(document.createElement("br"));
+    const t = document.createElement("span");
+    t.textContent = ep.title;
+    sub.append(t);
+  }
+  head.append(h2, sub);
+
+  const card = document.getElementById("chart");
+  const W = Math.max(320, card.clientWidth - 2);
+  const H1 = 300;
+  d3.select("#main").selectAll("*").remove();
+  d3.select("#ribbon").selectAll("*").remove();
+  const main = d3.select("#main").attr("width", W).attr("height", H1 + 6);
+  const rib = d3.select("#ribbon").attr("width", W).attr("height", 66);
+
+  xScale = d3.scaleLinear().domain([0, 1]).range([M.left, W - M.right]);
+  yScale = d3.scaleLinear().domain(state.vDomain).range([H1 - M.bottom, M.top]);
+
+  const g = main.append("g");
+  // recessive hairline grid at y ticks
+  const ticks = yScale.ticks(5);
+  for (const t of ticks) {
+    g.append("line")
+      .attr("x1", M.left).attr("x2", W - M.right)
+      .attr("y1", yScale(t)).attr("y2", yScale(t))
+      .attr("stroke", t === 0 ? cssVar("baseline") : cssVar("grid"))
+      .attr("stroke-width", 1);
+  }
+  // diverging area washes: blue above zero, red below, ~10% opacity
+  const areaPos = d3.area().x(r => xScale(r.p)).y0(yScale(0)).y1(r => yScale(Math.max(r.v, 0)));
+  const areaNeg = d3.area().x(r => xScale(r.p)).y0(r => yScale(Math.min(r.v, 0))).y1(yScale(0));
+  g.append("path").datum(ep.runs).attr("fill", cssVar("val-pos")).attr("fill-opacity", 0.10)
+    .attr("d", areaPos);
+  g.append("path").datum(ep.runs).attr("fill", cssVar("val-neg")).attr("fill-opacity", 0.10)
+    .attr("d", areaNeg);
+  // valence line, 2px
+  g.append("path").datum(ep.runs)
+    .attr("fill", "none").attr("stroke", cssVar("text-secondary"))
+    .attr("stroke-width", 2).attr("stroke-linejoin", "round").attr("stroke-linecap", "round")
+    .attr("d", d3.line().x(r => xScale(r.p)).y(r => yScale(r.v)));
+  // dominant-emotion points (emotional runs only), r4 + 2px surface ring
+  const pts = g.selectAll("circle").data(ep.runs.map((r, i) => ({ ...r, i })).filter(r => catOf(r) !== "neutral"))
+    .enter().append("circle")
+    .attr("cx", r => xScale(r.p)).attr("cy", r => yScale(r.v))
+    .attr("r", 4).attr("fill", r => cssVar(`cat-${catOf(r)}`))
+    .attr("stroke", cssVar("surface-1")).attr("stroke-width", 2)
+    .attr("opacity", 0.9);
+  // axis labels
+  for (const t of ticks) {
+    main.append("text").attr("x", M.left - 8).attr("y", yScale(t) + 4)
+      .attr("text-anchor", "end").text(t.toFixed(1));
+  }
+  for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+    main.append("text").attr("x", xScale(t)).attr("y", H1 - 4).attr("text-anchor", "middle")
+      .text(t === 0 ? "start" : t === 1 ? "end" : `${Math.round(t * 100)}%`);
+  }
+
+  // emotion ribbon + heavy-topic strip: contiguous segments, length = time there
+  const runs = ep.runs;
+  const x1 = (i) => i + 1 < runs.length ? xScale(runs[i + 1].p) : xScale(1);
+  const rg = rib.append("g");
+  rg.selectAll("rect.emotion").data(runs.map((r, i) => ({ ...r, i }))).enter().append("rect")
+    .attr("class", "emotion")
+    .attr("x", r => xScale(runs[r.i].p)).attr("y", 4)
+    .attr("width", r => Math.max(1, x1(r.i) - xScale(runs[r.i].p)))
+    .attr("height", 14)
+    .attr("fill", r => cssVar(`cat-${catOf(r)}`))
+    .attr("opacity", r => catOf(r) === "neutral" ? 1 : 0.92);
+  rib.append("rect").attr("x", M.left).attr("y", 4)
+    .attr("width", W - M.right - M.left).attr("height", 14)
+    .attr("fill", "none").attr("stroke", cssVar("grid"));
+  // heavy topic (lexicon axis, binary): filled segments on a quiet ink track
+  rg.selectAll("rect.heavy").data(runs.map((r, i) => ({ ...r, i }))).enter().append("rect")
+    .attr("class", "heavy")
+    .attr("x", r => xScale(runs[r.i].p)).attr("y", 24)
+    .attr("width", r => Math.max(1, x1(r.i) - xScale(runs[r.i].p)))
+    .attr("height", 10)
+    .attr("fill", r => r.heavy ? cssVar("text-secondary") : cssVar("grid"))
+    .attr("opacity", r => r.heavy ? 0.9 : 1);
+  rib.append("rect").attr("x", M.left).attr("y", 24)
+    .attr("width", W - M.right - M.left).attr("height", 10)
+    .attr("fill", "none").attr("stroke", cssVar("grid"));
+  rib.append("text").attr("x", M.left).attr("y", 52).text("dominant emotion per run");
+  rib.append("text").attr("x", M.left).attr("y", 64).text("heavy topic (grief / trauma / anger / regret lexicon)");
+
+  renderTable(ep);
+  renderPicker(false);   // refresh selected highlight
+}
+
+function renderTable(ep) {
+  const tv = document.getElementById("tableview");
+  tv.textContent = "";
+  const sum = document.createElement("summary");
+  sum.textContent = "Data table — every run of this episode";
+  tv.append(sum);
+  const table = document.createElement("table");
+  const thead = document.createElement("thead");
+  const hrow = document.createElement("tr");
+  for (const h of ["#", "Position", "Words", "Dominant", "Valence", "Heavy", "Top scores"]) {
+    const th = document.createElement("th"); th.textContent = h; hrow.append(th);
+  }
+  thead.append(hrow); table.append(thead);
+  const tbody = document.createElement("tbody");
+  ep.runs.forEach((r, i) => {
+    const tr = document.createElement("tr");
+    const top = Object.entries(r.s).sort((a, b) => b[1] - a[1]).slice(0, 3)
+      .map(([k, v]) => `${k} ${v}`).join(", ");
+    const dom = r.d === "neutral" ? "neutral" : `${r.d} ${r.dv.toFixed(2)}`;
+    for (const v of [i + 1, `${Math.round(r.p * 100)}%`, r.w, dom, r.v.toFixed(3),
+                     r.heavy ? "yes" : "", top]) {
+      const td = document.createElement("td"); td.textContent = v; tr.append(td);
+    }
+    tbody.append(tr);
+  });
+  table.append(tbody); tv.append(table);
+}
+
+/* ------------------------------------------------------------ crosshair + tooltip */
+const tooltip = () => document.getElementById("tooltip");
+
+function highlight(i) {
+  const ep = curEp;
+  if (!ep || i < 0 || i >= ep.runs.length) { hideTooltip(); return; }
+  state.hi = i;
+  const r = ep.runs[i];
+  const main = d3.select("#main");
+  main.selectAll(".xhair").remove();
+  main.append("line").attr("class", "xhair")
+    .attr("x1", xScale(r.p)).attr("x2", xScale(r.p))
+    .attr("y1", M.top).attr("y2", yScale.range()[0])
+    .attr("stroke", cssVar("baseline")).attr("stroke-width", 1);
+  main.selectAll("circle.hi").remove();
+  main.append("circle").attr("class", "hi")
+    .attr("cx", xScale(r.p)).attr("cy", yScale(r.v))
+    .attr("r", 5).attr("fill", "none").attr("stroke", cssVar("text-primary")).attr("stroke-width", 1.5);
+
+  const t = tooltip();
+  t.style.display = "block";
+  t.textContent = "";
+  const val = document.createElement("div");
+  val.className = "t-val";
+  val.textContent = r.v.toFixed(3);
+  const lab = document.createElement("div");
+  lab.className = "t-lab";
+  const cat = CATS.find(c => c.key === catOf(r));
+  lab.textContent = cat.label === "Neutral" ? "Neutral register" : `${cat.label} · ${r.d} ${r.dv.toFixed(2)}`;
+  const meta = document.createElement("div");
+  meta.className = "t-row";
+  meta.textContent = `${Math.round(r.p * 100)}% through · ${r.w} words`;
+  t.append(val, lab, meta);
+  if (r.heavy) {
+    const hv = document.createElement("div");
+    hv.className = "t-row";
+    const hk = document.createElement("i");
+    hk.style.background = cssVar("text-secondary");
+    const htxt = document.createElement("span");
+    htxt.textContent = "heavy topic";
+    hv.append(hk, htxt);
+    t.append(hv);
+  }
+  const scores = Object.entries(r.s).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  for (const [k, v] of scores) {
+    const row = document.createElement("div");
+    row.className = "t-row";
+    const key = document.createElement("i");
+    key.style.background = cssVar(`cat-${TO_CAT[k] || "neutral"}`);
+    const txt = document.createElement("span");
+    txt.textContent = `${k} ${v.toFixed(2)}`;
+    row.append(key, txt);
+    t.append(row);
+  }
+  const card = document.getElementById("chart");
+  const px = xScale(r.p) + 14;
+  const maxLeft = card.clientWidth - t.offsetWidth - 8;
+  t.style.left = `${Math.min(px, maxLeft)}px`;
+  t.style.top = `${Math.max(4, yScale(r.v) - t.offsetHeight - 10)}px`;
+}
+
+function hideTooltip() {
+  tooltip().style.display = "none";
+  d3.select("#main").selectAll(".xhair").remove();
+  d3.select("#main").selectAll("circle.hi").remove();
+  state.hi = -1;
+}
+
+function nearestIndex(eventX) {
+  const ep = curEp;
+  if (!ep) return -1;
+  const p = xScale.invert(Math.max(M.left, Math.min(eventX, xScale.range()[1])));
+  let best = 0, bd = Infinity;
+  ep.runs.forEach((r, i) => { const d = Math.abs(r.p - p); if (d < bd) { bd = d; best = i; } });
+  return best;
+}
+
+/* ------------------------------------------------------------ wiring */
+function selectEpisodeByIdx(idx) {
+  if (idx < 0 || idx >= state.view.length) return;
+  state.sel = idx;
+  renderEpisode();
+  document.querySelectorAll(".spark").forEach(el =>
+    el.classList.toggle("selected", el.dataset.idx === String(idx)));
+}
+
+async function boot() {
+  // deep-link theme override: ?theme=light|dark beats the OS preference
+  const qs = new URLSearchParams(location.search);
+  if (qs.get("theme") === "light" || qs.get("theme") === "dark")
+    document.documentElement.setAttribute("data-theme", qs.get("theme"));
+
+  const data = await d3.json("./data/emotion_timelines.json");
+  state.episodes = data.episodes;
+  state.vDomain = (() => {
+    let lo = 0, hi = 0;
+    for (const e of data.episodes) for (const r of e.runs) {
+      if (r.v < lo) lo = r.v;
+      if (r.v > hi) hi = r.v;
+    }
+    const pad = 0.05;
+    return [Math.floor((lo - pad) * 20) / 20, Math.ceil((hi + pad) * 20) / 20];
+  })();
+
+  document.getElementById("subtitle").innerHTML = "";
+  const sub = document.getElementById("subtitle");
+  const t1 = document.createElement("span");
+  t1.textContent = `${data.meta.episodes} episodes · ${data.meta.runs.toLocaleString()} guest runs · valence = `;
+  const t2 = document.createElement("span"); t2.className = "pole-pos"; t2.textContent = "positive";
+  const t3 = document.createElement("span"); t3.textContent = " minus ";
+  const t4 = document.createElement("span"); t4.className = "pole-neg"; t4.textContent = "negative";
+  const t5 = document.createElement("span");
+  t5.textContent = " emotion (GoEmotions groupings). Line = valence over interview time; points and strip = dominant emotion per guest run.";
+  sub.append(t1, t2, t3, t4, t5);
+
+  buildLegend();
+  renderPicker(true);
+  selectEpisodeByIdx(0);
+
+  document.getElementById("search").addEventListener("input", () => renderPicker(true));
+  document.getElementById("sort").addEventListener("change", () => renderPicker(true));
+  document.getElementById("more").addEventListener("click", () => renderPicker(false));
+  document.getElementById("prev").addEventListener("click", () => selectEpisodeByIdx(state.sel - 1));
+  document.getElementById("next").addEventListener("click", () => selectEpisodeByIdx(state.sel + 1));
+  document.getElementById("theme").addEventListener("click", () => {
+    const root = document.documentElement;
+    const cur = root.getAttribute("data-theme") ||
+      (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    root.setAttribute("data-theme", cur === "dark" ? "light" : "dark");
+    renderEpisode();
+  });
+
+  const card = document.getElementById("chart");
+  card.addEventListener("pointermove", (e) => {
+    const rect = card.getBoundingClientRect();
+    highlight(nearestIndex(e.clientX - rect.left));
+  });
+  card.addEventListener("pointerleave", hideTooltip);
+  card.addEventListener("keydown", (e) => {
+    if (!curEp) return;
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      const cur = state.hi < 0 ? 0 : state.hi;
+      const nxt = e.key === "ArrowRight" ? Math.min(curEp.runs.length - 1, cur + 1)
+                                          : Math.max(0, cur - 1);
+      highlight(nxt);
+    } else if (e.key === "Escape") hideTooltip();
+  });
+  window.addEventListener("resize", () => { if (curEp) renderEpisode(); });
+}
+
+boot().catch(err => {
+  const sub = document.getElementById("subtitle");
+  sub.textContent = "Failed to load data: " + err;
+});
+</script>
+</body>
+</html>

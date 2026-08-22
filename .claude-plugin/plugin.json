@@ -1,0 +1,12 @@
+{
+  "name": "freshair",
+  "displayName": "Fresh Air Interviewer Coach",
+  "description": "Coaches an interviewer through a live conversation - predicting role/empathy/hedge/pivot/length and wording style from a model trained on 1,066 real NPR Fresh Air episodes - plus a driver for reproducing the underlying analysis pipeline.",
+  "version": "1.0.0",
+  "author": {
+    "name": "whit3rabbit",
+    "url": "https://github.com/whit3rabbit"
+  },
+  "keywords": ["interview", "coaching", "nlp", "emotion-analysis", "npr", "fresh-air"],
+  "skills": "./.claude/skills/"
+}

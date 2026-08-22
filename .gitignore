@@ -1,0 +1,46 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+*.egg-info/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+
+# Other
+.syntext
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Local server/session artifacts (freshair-coach skill)
+.claude/skills/freshair-coach/state.json
+
+# Eval scratch data (skill-creator convention: sibling to the skill dir)
+.claude/skills/freshair-coach-workspace/
+
+# Packaged .skill build output (regenerable via skill-creator's package_skill.py)
+dist/
+
+# NPR-sourced corpus + large derived training files: hosted on Hugging Face
+# (huggingface.co/datasets/cowWhySo/freshair-corpus), not in this git repo -
+# several exceed GitHub's 100MB push limit, and the license note in LICENSE/
+# CLAUDE.md covers code only, not this transcript data.
+/freshair_data/
+/analysis/data/freshair_training_dialogue_acts.jsonl
+/analysis/data/freshair_training_verified.jsonl
+/analysis/data/freshair_training_features.jsonl

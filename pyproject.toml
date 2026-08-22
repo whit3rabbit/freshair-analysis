@@ -1,0 +1,25 @@
+[project]
+name = "freshair"
+version = "0.1.0"
+description = "Fresh Air corpus analysis + interviewer-policy model"
+requires-python = ">=3.14"
+license = { text = "0BSD" }
+dependencies = [
+    "numpy==2.5.2",
+    "pandas==3.0.5",
+    "torch==2.13.0",
+    "transformers==5.15.0",
+    "huggingface_hub==1.27.0",
+]
+
+[project.optional-dependencies]
+skill = [
+    "mcp==2.0.0",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+py-modules = []

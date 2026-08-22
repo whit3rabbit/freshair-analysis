@@ -1,0 +1,476 @@
+{
+  "gross": {
+    "turns": 43072,
+    "wc": {
+      "n": 43072,
+      "mean": 33.3,
+      "median": 18,
+      "p10": 1,
+      "p90": 80,
+      "max": 962
+    },
+    "opener_taxonomy": {
+      "other": 32034,
+      "statement lead-in": 3938,
+      "so + question": 1749,
+      "what": 1472,
+      "how": 725,
+      "did you": 537,
+      "when": 491,
+      "do you": 473,
+      "why": 390,
+      "is there/it/that": 218,
+      "was it/there/that": 211,
+      "can/could you": 178,
+      "were you": 167,
+      "are you/there": 125,
+      "i want to ask/talk": 84,
+      "who": 82,
+      "where": 49,
+      "does the/it": 42,
+      "tell me": 42,
+      "i'm wondering": 34,
+      "let me ask/start": 30,
+      "growing up": 1
+    },
+    "first_words_top25": [
+      [
+        "so",
+        4831
+      ],
+      [
+        "this",
+        2532
+      ],
+      [
+        "and",
+        2464
+      ],
+      [
+        "you",
+        1957
+      ],
+      [
+        "well",
+        1818
+      ],
+      [
+        "yeah",
+        1644
+      ],
+      [
+        "i",
+        1376
+      ],
+      [
+        "what",
+        1341
+      ],
+      [
+        "oh",
+        1028
+      ],
+      [
+        "did",
+        892
+      ],
+      [
+        "ok",
+        795
+      ],
+      [
+        "that's",
+        792
+      ],
+      [
+        "how",
+        720
+      ],
+      [
+        "now",
+        680
+      ],
+      [
+        "right",
+        578
+      ],
+      [
+        "but",
+        576
+      ],
+      [
+        "when",
+        525
+      ],
+      [
+        "do",
+        509
+      ],
+      [
+        "the",
+        489
+      ],
+      [
+        "let's",
+        475
+      ],
+      [
+        "that",
+        470
+      ],
+      [
+        "my",
+        443
+      ],
+      [
+        "in",
+        428
+      ],
+      [
+        "why",
+        394
+      ],
+      [
+        "was",
+        341
+      ]
+    ]
+  },
+  "guest": {
+    "turns": 54181,
+    "wc": {
+      "n": 54181,
+      "mean": 72.0,
+      "median": 26,
+      "p10": 2,
+      "p90": 208,
+      "max": 1173
+    }
+  },
+  "ngrams": {
+    "top_trigrams": [
+      {
+        "gram": "is fresh air",
+        "count": 4379
+      },
+      {
+        "gram": "this is fresh",
+        "count": 4378
+      },
+      {
+        "gram": "a lot of",
+        "count": 1807
+      },
+      {
+        "gram": "my guest is",
+        "count": 1758
+      },
+      {
+        "gram": "i'm terry gross",
+        "count": 1732
+      },
+      {
+        "gram": "one of the",
+        "count": 1673
+      },
+      {
+        "gram": "if you're just",
+        "count": 1457
+      },
+      {
+        "gram": "you're just joining",
+        "count": 1455
+      },
+      {
+        "gram": "just joining us",
+        "count": 1454
+      },
+      {
+        "gram": "joining us my",
+        "count": 1406
+      },
+      {
+        "gram": "get back to",
+        "count": 1379
+      },
+      {
+        "gram": "when you were",
+        "count": 1352
+      },
+      {
+        "gram": "us my guest",
+        "count": 1314
+      },
+      {
+        "gram": "my interview with",
+        "count": 1291
+      },
+      {
+        "gram": "let's get back",
+        "count": 1282
+      },
+      {
+        "gram": "i want to",
+        "count": 1263
+      },
+      {
+        "gram": "a short break",
+        "count": 1188
+      },
+      {
+        "gram": "to my interview",
+        "count": 1084
+      },
+      {
+        "gram": "and this is",
+        "count": 1047
+      },
+      {
+        "gram": "be right back",
+        "count": 1028
+      },
+      {
+        "gram": "we'll be right",
+        "count": 1026
+      },
+      {
+        "gram": "back to my",
+        "count": 1026
+      },
+      {
+        "gram": "fresh air i'm",
+        "count": 985
+      },
+      {
+        "gram": "air i'm terry",
+        "count": 971
+      },
+      {
+        "gram": "some of the",
+        "count": 912
+      },
+      {
+        "gram": "fresh air let's",
+        "count": 876
+      },
+      {
+        "gram": "take a short",
+        "count": 872
+      },
+      {
+        "gram": "do you think",
+        "count": 855
+      },
+      {
+        "gram": "air let's get",
+        "count": 846
+      },
+      {
+        "gram": "to fresh air",
+        "count": 779
+      },
+      {
+        "gram": "new york times",
+        "count": 761
+      },
+      {
+        "gram": "thank you so",
+        "count": 755
+      },
+      {
+        "gram": "you so much",
+        "count": 748
+      },
+      {
+        "gram": "how did you",
+        "count": 735
+      },
+      {
+        "gram": "of the new",
+        "count": 704
+      },
+      {
+        "gram": "the new york",
+        "count": 691
+      },
+      {
+        "gram": "the u s",
+        "count": 654
+      },
+      {
+        "gram": "a little bit",
+        "count": 653
+      },
+      {
+        "gram": "author of the",
+        "count": 650
+      },
+      {
+        "gram": "back this is",
+        "count": 630
+      }
+    ],
+    "top_content_bigrams": [
+      {
+        "gram": "fresh air",
+        "count": 5625
+      },
+      {
+        "gram": "terry gross",
+        "count": 1781
+      },
+      {
+        "gram": "i'm terry",
+        "count": 1733
+      },
+      {
+        "gram": "you're joining",
+        "count": 1456
+      },
+      {
+        "gram": "get back",
+        "count": 1409
+      },
+      {
+        "gram": "let's get",
+        "count": 1359
+      },
+      {
+        "gram": "back interview",
+        "count": 1341
+      },
+      {
+        "gram": "joining guest",
+        "count": 1313
+      },
+      {
+        "gram": "short break",
+        "count": 1238
+      },
+      {
+        "gram": "new york",
+        "count": 1192
+      },
+      {
+        "gram": "new book",
+        "count": 1149
+      },
+      {
+        "gram": "right back",
+        "count": 1035
+      },
+      {
+        "gram": "we'll right",
+        "count": 1026
+      },
+      {
+        "gram": "air i'm",
+        "count": 986
+      },
+      {
+        "gram": "back fresh",
+        "count": 898
+      },
+      {
+        "gram": "air let's",
+        "count": 885
+      },
+      {
+        "gram": "take short",
+        "count": 873
+      },
+      {
+        "gram": "we'll talk",
+        "count": 785
+      },
+      {
+        "gram": "u s",
+        "count": 766
+      },
+      {
+        "gram": "york times",
+        "count": 761
+      },
+      {
+        "gram": "thank much",
+        "count": 744
+      },
+      {
+        "gram": "little bit",
+        "count": 653
+      },
+      {
+        "gram": "break fresh",
+        "count": 619
+      },
+      {
+        "gram": "break we'll",
+        "count": 603
+      },
+      {
+        "gram": "' s",
+        "count": 590
+      },
+      {
+        "gram": "after break",
+        "count": 547
+      },
+      {
+        "gram": "author new",
+        "count": 531
+      },
+      {
+        "gram": "new yorker",
+        "count": 509
+      },
+      {
+        "gram": "don't know",
+        "count": 507
+      },
+      {
+        "gram": "gross fresh",
+        "count": 503
+      },
+      {
+        "gram": "welcome fresh",
+        "count": 500
+      },
+      {
+        "gram": "interview recorded",
+        "count": 499
+      },
+      {
+        "gram": "let's take",
+        "count": 492
+      },
+      {
+        "gram": "let reintroduce",
+        "count": 487
+      },
+      {
+        "gram": "back after",
+        "count": 442
+      },
+      {
+        "gram": "we'll hear",
+        "count": 440
+      },
+      {
+        "gram": "talk some",
+        "count": 438
+      },
+      {
+        "gram": "grew up",
+        "count": 438
+      },
+      {
+        "gram": "let's hear",
+        "count": 433
+      },
+      {
+        "gram": "new memoir",
+        "count": 432
+      }
+    ]
+  }
+}
