@@ -8,7 +8,7 @@
 numpy==2.5.2
 pandas==3.0.5
 torch==2.13.0
-transformers==5.15.0
+transformers==5.25.0
 huggingface_hub==1.27.0
 
 # Optional — only needed for the freshair-coach skill's optional MCP server
